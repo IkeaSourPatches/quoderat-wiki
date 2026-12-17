@@ -174,7 +174,7 @@ Any flat map can be colored with four colors so that no two neighboring regions 
 * Nudging: given any four distinct things (paint, banners, stone, crops, uniforms), he can fill any surface so that no two neighbors match.
 * Limits: surfaces only, such as floors, walls and land. In three dimensions there is no limit, and on a donut-shaped surface the number rises to seven (Heawood). Every region must also be one connected piece; an empire with exclaves can need more than four.
 * Formulation: worded carefully around both limits, so he knows he can't be disproven and is calm about it.
-* Personality: a playful prankster, a 乐子人 who stands in the middle and stirs every side (站中间串两边). Where Kalyan plays two sides, Sai plays every possible side at once.
+* Personality: a playful prankster who stands in the middle and stirs every side. Where Kalyan plays two sides, Sai plays every possible side at once.
 * The ads: on Llama, he was the CEO of the tech company behind a mobile game whose fake ads show players botching map puzzles on purpose. On Origo, he hires actors to carry the puzzles into markets, squares and ports and play dumb until bystanders can't resist fixing them.
 * Motive: impact factor, fun and profit. Every person who picks up a puzzle is his law shaping daily life, and the ads pay him on top.
 * Exposure: very low.

@@ -735,7 +735,7 @@ export function createRevealEngine(canvas: HTMLCanvasElement, options: RevealOpt
       if (!m.label) continue;
       // Labels belong to their own stage and fade when the next one floods in.
       const next = plan.stages[m.stage + 1];
-      let la = clamp(age / 0.2) * (next ? 1 - clamp((t - next.t0) / 0.3) : 1) * (1 - clamp((t - plan.close) / 0.3));
+      const la = clamp(age / 0.2) * (next ? 1 - clamp((t - next.t0) / 0.3) : 1) * (1 - clamp((t - plan.close) / 0.3));
       if (la <= 0) continue;
       const dx = m.p[0] - O[0],
         dy = m.p[1] - O[1],

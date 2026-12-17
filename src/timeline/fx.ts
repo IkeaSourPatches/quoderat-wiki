@@ -71,7 +71,10 @@ export type Refs = {
   threadNumber: SVGLineElement | null;
 };
 type Node = { x: number; y: number; tx: number; ty: number; at: number };
-type Fx = { kind: FxKind; t0: number; dur: number; rev: boolean; data: any[] };
+// Each effect kind stores its own particle shape; a typed union per kind is not worth it here.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Particle = any;
+type Fx = { kind: FxKind; t0: number; dur: number; rev: boolean; data: Particle[] };
 type Mote = { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -152,7 +155,7 @@ export function createEngine(canvas: HTMLCanvasElement, refs: Refs) {
 
   function make(kind: FxKind, now: number, rev: boolean): Fx {
     const r = rng(1 + (Math.floor(now) % 99991));
-    const data: any[] = [];
+    const data: Particle[] = [];
     if (kind === 'condense') {
       for (let i = 0; i < 180; i++) {
         const c = CREATURES[Math.floor(r() * CREATURES.length)],
@@ -281,7 +284,7 @@ export function createEngine(canvas: HTMLCanvasElement, refs: Refs) {
       dot(x, y, Math.max(0.4, size - j * 0.13), color, (1 - j / 16) * (j ? 0.5 : 1));
     }
   }
-  function burst(data: any[], at: P, q: number, color: string, fall = 0) {
+  function burst(data: Particle[], at: P, q: number, color: string, fall = 0) {
     if (q <= 0 || q >= 1) return;
     const e = 1 - Math.pow(1 - q, 3);
     for (const d of data)

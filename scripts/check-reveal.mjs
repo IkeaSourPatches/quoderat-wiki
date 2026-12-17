@@ -179,7 +179,7 @@ const run = (stages, act) => {
   tick();
   return events;
 };
-const full = run(4, (e) => {
+const full = run(4, () => {
   for (let i = 0; i < 700; i++) tick();
 });
 assert.deepEqual(full, ['stage0', 'stage1', 'stage2', 'stage3', 'close', 'burst'], 'a full 5★ build in order');
