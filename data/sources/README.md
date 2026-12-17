@@ -1,6 +1,6 @@
 # Quoderat source snapshots
 
-Pantheon and Creatures refreshed from Google Drive on 22 October 2026 (Singapore date). Other snapshots were retrieved on 20 October 2026. These are readable text snapshots of the complete text returned by the connector, not original Google Docs formatting or live-synced files.
+Pantheon refreshed from Google Drive on 17 December 2026 and Creatures on 22 October 2026 (Singapore dates). Other snapshots were retrieved on 20 October 2026. These are readable text snapshots of the complete text returned by the connector, not original Google Docs formatting or live-synced files.
 
 The originals are private Google Docs in the author's "Quoderat" Drive folder. Their links are deliberately kept out of this public repository; with the Google Drive connector, search Drive for the folder or the document titles below.
 
