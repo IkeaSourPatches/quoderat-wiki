@@ -9,6 +9,11 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'development-only-do-not-use-in-prod
 if not DEBUG and SECRET_KEY == 'development-only-do-not-use-in-production':
     raise RuntimeError('Set DJANGO_SECRET_KEY in production')
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
+# DEBUG defaults on for local work, so a deployment that forgets DJANGO_DEBUG=false
+# would serve tracebacks with the dev key. A real host name means a deployment.
+LOCAL_HOSTS = {'localhost', '127.0.0.1', '[::1]', 'testserver'}
+if DEBUG and any(host.strip() not in LOCAL_HOSTS for host in ALLOWED_HOSTS if host.strip()):
+    raise RuntimeError('DJANGO_DEBUG must be false when DJANGO_ALLOWED_HOSTS names a public host')
 # Vite forwards local forms to Django on a different port. Trust only the
 # explicit development origins; deployments supply their own list.
 CSRF_TRUSTED_ORIGINS = [
