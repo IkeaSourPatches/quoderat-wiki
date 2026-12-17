@@ -28,7 +28,7 @@ export const emptyCollection = (): Collection => ({
 const integer = (n: unknown): n is number => Number.isSafeInteger(n) && (n as number) >= 0;
 const positive = (n: unknown): n is number => integer(n) && n > 0;
 const familyValid = (id: unknown) => FAMILIES.some((f) => f.id === id);
-const valid = (t: any): t is Totem =>
+const valid = (t: Partial<Totem> | null | undefined): t is Totem =>
   !!t &&
   familyValid(t.family) &&
   TIERS.some(
@@ -89,7 +89,10 @@ export function decodeCollection(raw: string | null): Collection {
     pools = v.recent.map((t: Totem) => ({ family: t.family, count: 1, power: t.depth }));
     base.recovered = v.total > v.recent.length;
   } else if (v.version === 2) {
-    if (!Array.isArray(v.stacks) || !v.stacks.every((t: any) => t && positive(t.count) && valid(t)))
+    if (
+      !Array.isArray(v.stacks) ||
+      !v.stacks.every((t: (Partial<Totem> & { count?: unknown }) | null) => t && positive(t.count) && valid(t))
+    )
       throw new Error('Invalid stacks');
     pools = v.stacks.map((t: Totem & { count: number }) => ({
       family: t.family,
