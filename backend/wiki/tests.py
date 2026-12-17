@@ -140,3 +140,71 @@ class SuggestionRateLimitTests(TestCase):
             self.post('127.0.0.1', HTTP_X_REAL_IP='9.9.9.9')
         self.assertEqual(self.post('127.0.0.1', HTTP_X_REAL_IP='9.9.9.9').status_code, 429)
         self.assertEqual(self.post('127.0.0.1', HTTP_X_REAL_IP='8.8.8.8').status_code, 201)
+
+
+class ArticleContractAndCachingTests(TestCase):
+    def setUp(self):
+        Article.objects.create(
+            slug='test', title='Test', category='Characters', body='**Markdown**', stats={'Held law': 'Number'}
+        )
+
+    def test_contract_fields_match_the_serializer(self):
+        import json
+        from pathlib import Path
+
+        from wiki import views
+
+        schema = json.loads((Path(__file__).resolve().parents[2] / 'data' / 'article-contract.json').read_text())
+        self.assertEqual(views.FIELDS, tuple(schema['properties']))
+        result = self.client.get('/api/articles/').json()
+        self.assertEqual(set(result[0].keys()), set(views.FIELDS))
+
+    def test_articles_list_is_cached_with_etag(self):
+        first = self.client.get('/api/articles/')
+        self.assertEqual(first.status_code, 200)
+        self.assertTrue(first.has_header('ETag'))
+        cached = self.client.get('/api/articles/', HTTP_IF_NONE_MATCH=first['ETag'])
+        self.assertEqual(cached.status_code, 304)
+        # Editing an article invalidates the cached copy.
+        row = Article.objects.get(slug='test')
+        row.body = 'Changed'
+        row.save()
+        stale = self.client.get('/api/articles/', HTTP_IF_NONE_MATCH=first['ETag'])
+        self.assertEqual(stale.status_code, 200)
+
+    def test_article_detail_has_etag_and_last_modified(self):
+        first = self.client.get('/api/articles/test/')
+        self.assertEqual(first.status_code, 200)
+        self.assertTrue(first.has_header('ETag'))
+        self.assertTrue(first.has_header('Last-Modified'))
+        cached = self.client.get('/api/articles/test/', HTTP_IF_NONE_MATCH=first['ETag'])
+        self.assertEqual(cached.status_code, 304)
+
+
+class SlidingWindowRateLimitTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    @override_settings(SUGGESTION_LIMIT_PER_IP_HOUR=2, SUGGESTION_LIMIT_PER_DAY=1000)
+    def test_sliding_window_recovers_after_the_window_passes(self):
+        from unittest import mock
+
+        from wiki import ratelimit
+
+        clock = [1_000_000.0]
+        with mock.patch.object(ratelimit.time, 'time', side_effect=lambda: clock[0]):
+            for _ in range(2):
+                self.assertEqual(
+                    self.client.post('/api/suggestions/', {'message': 'Idea'}, content_type='application/json').status_code,
+                    201,
+                )
+            self.assertEqual(
+                self.client.post('/api/suggestions/', {'message': 'Idea'}, content_type='application/json').status_code,
+                429,
+            )
+            # Unlike a fixed window, the visitor recovers once an hour has passed.
+            clock[0] += 3601
+            self.assertEqual(
+                self.client.post('/api/suggestions/', {'message': 'Idea'}, content_type='application/json').status_code,
+                201,
+            )

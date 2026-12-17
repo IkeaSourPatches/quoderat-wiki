@@ -1,6 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { pool, seeded } from './gacha-modules.mjs';
+import * as pool from '../src/gacha/pool.ts';
+import { seeded } from './seeded.mjs';
 const { rollOutcome, emptyPity, BASE_RATES } = pool;
 // 20 independent replications; Student t interval of replication estimates.
 const repeats = 20,

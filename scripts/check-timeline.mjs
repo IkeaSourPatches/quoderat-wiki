@@ -1,18 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
+import { SLOT, S } from '../src/timeline/world.ts';
+import { createEngine } from '../src/timeline/fx.ts';
 
 // Exercise the animation lifecycle without requiring a GPU or a browser.
-const moduleURL = (text) => `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
-const compile = (file) =>
-  ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText;
-const worldURL = moduleURL(compile('../src/timeline/world.ts'));
-const { createEngine } = await import(
-  moduleURL(compile('../src/timeline/fx.ts').replace("'./world'", JSON.stringify(worldURL)))
-);
-const { SLOT, S } = await import(worldURL);
 let nextFrame = 0;
 const pending = new Map(),
   listeners = new Set();

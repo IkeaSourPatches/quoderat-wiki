@@ -24,7 +24,7 @@ import {
   lawSlots,
   rng,
   type P,
-} from './world';
+} from './world.ts';
 
 export type Move = 'fwd' | 'back' | 'jump';
 type FxKind = 'condense' | 'axiom' | 'gods' | 'hunt' | 'totems' | 'demotion' | 'paradox' | 'restoration' | 'present';

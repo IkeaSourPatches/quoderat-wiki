@@ -19,7 +19,11 @@ lint:
 # The pre-push checks from AGENTS.md.
 check:
 	npm run build
+	npm run test
 	node scripts/check-localization.mjs
 	node scripts/check-game.mjs
+	node scripts/check-gacha.mjs
+	node scripts/check-reveal.mjs
+	node scripts/check-timeline.mjs
 	$(PY) backend/manage.py check
 	$(PY) backend/manage.py test wiki

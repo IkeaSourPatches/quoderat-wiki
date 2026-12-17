@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { pool, collection, save, seeded } from './gacha-modules.mjs';
+import * as pool from '../src/gacha/pool.ts';
+import * as collection from '../src/gacha/collection.ts';
+import * as save from '../src/gacha/save.ts';
+import { seeded } from './seeded.mjs';
 const { emptyCollection, decodeCollection, addPulls, equipTotem, mergeCandidates, mergeTotems, discardTotem } =
   collection;
 const earth = { family: 'earth', tier: 'common', depth: 20 };

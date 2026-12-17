@@ -6,7 +6,8 @@
 // copy that is asserted to reproduce production exactly before it is trusted.
 import { writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { pool, seeded } from './gacha-modules.mjs';
+import * as pool from '../src/gacha/pool.ts';
+import { seeded } from './seeded.mjs';
 const { outcomeTable, rollOutcome, emptyPity, BASE_RATES, HOLDERS, CURRENT_BANNER } = pool;
 const LABELS = BASE_RATES.map((r) => r.label),
   BASE = BASE_RATES.map((r) => r.chance);

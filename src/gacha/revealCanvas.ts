@@ -2,7 +2,7 @@
 // of the world drifting as dust until it condenses into the pen. The construction is a pure
 // function of its clock (construction.ts); particles are the only state that accumulates.
 
-import { FIGURES, O, onCircle, schedule, COLLAPSE, type Pt, type Timed } from './construction';
+import { FIGURES, O, onCircle, schedule, COLLAPSE, type Pt, type Timed } from './construction.ts';
 
 export type RevealEvent = { type: 'stage'; stage: number } | { type: 'close' } | { type: 'burst' };
 /** Optional SVG art for the compass (see docs/gacha-art-prompts.md). Missing parts are drawn in code. */

@@ -1,5 +1,5 @@
 // What the summon reveal shows, decided before anything is drawn. Pure, so it can be checked.
-import type { MixedReward } from './pool';
+import type { MixedReward } from './pool.ts';
 
 /** 0 B · 1 A · 2 S or 3★ · 3 SS or 4★ · 4 5★ */
 export type Grade = 0 | 1 | 2 | 3 | 4;

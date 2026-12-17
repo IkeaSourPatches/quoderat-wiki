@@ -14,7 +14,7 @@ Shared rules for every AI agent working in this repo (Codex reads this file; Cla
 ## Working together
 
 - Two agents (Claude and Codex) may work on this repo at the same time. Never commit directly to `main`; work on your own branch and merge through a pull request.
-- Pull before starting and keep commits small, so the large `src/main.tsx` doesn't produce painful merge conflicts.
+- Pull before starting and keep commits small.
 - Don't commit `.venv/`, `node_modules/`, `dist/`, `*.sqlite3` or `.env` (already in `.gitignore`).
 - Unbuilt or retired design ideas live in `ideas.md`. Add to it instead of deleting an idea.
 
@@ -24,8 +24,12 @@ Shared rules for every AI agent working in this repo (Codex reads this file; Cla
 
 ```sh
 npm run build
+npm run test                          # Vitest frontend unit tests
 node scripts/check-localization.mjs   # bilingual data contract (Node 22.18+, native TypeScript)
 node scripts/check-game.mjs           # Sai's puzzles, the court cases, Keep it flat
+node scripts/check-gacha.mjs          # gacha save, pity and merge rules
+node scripts/check-reveal.mjs         # summon reveal: geometry, telegraph, canvas cleanup
+node scripts/check-timeline.mjs       # timeline motion, visibility, cleanup
 python backend/manage.py check
 python backend/manage.py test wiki
 ```
