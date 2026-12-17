@@ -17,12 +17,11 @@ export const ARTICLE_FIELDS = ['slug', 'title', 'category', 'body', 'source', 's
 export type ArticleField = (typeof ARTICLE_FIELDS)[number];
 
 // Compile-time lock: Article and ARTICLE_FIELDS must describe the same shape.
-type _ShapeAgrees =
-  (typeof ARTICLE_FIELDS)[number] extends keyof Article
-    ? keyof Article extends (typeof ARTICLE_FIELDS)[number]
-      ? true
-      : never
-    : never;
+type _ShapeAgrees = (typeof ARTICLE_FIELDS)[number] extends keyof Article
+  ? keyof Article extends (typeof ARTICLE_FIELDS)[number]
+    ? true
+    : never
+  : never;
 const _shapeAgrees: _ShapeAgrees = true;
 void _shapeAgrees;
 

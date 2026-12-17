@@ -76,8 +76,7 @@ export function DetailsColumn({ article, t, emblems, headings, headingId }: Deta
           </a>
         ))}
         <p className="margin-note">
-          “{t('Which was to be demonstrated.')}”
-          <span>{t('— THE NAME QUODERAT')}</span>
+          “{t('Which was to be demonstrated.')}”<span>{t('— THE NAME QUODERAT')}</span>
         </p>
       </div>
     </aside>

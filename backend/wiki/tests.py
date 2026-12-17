@@ -195,7 +195,9 @@ class SlidingWindowRateLimitTests(TestCase):
         with mock.patch.object(ratelimit.time, 'time', side_effect=lambda: clock[0]):
             for _ in range(2):
                 self.assertEqual(
-                    self.client.post('/api/suggestions/', {'message': 'Idea'}, content_type='application/json').status_code,
+                    self.client.post(
+                        '/api/suggestions/', {'message': 'Idea'}, content_type='application/json'
+                    ).status_code,
                     201,
                 )
             self.assertEqual(

@@ -1,0 +1,40 @@
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # .nvmrc pins Node; the .mjs checks need 22.18+ for native TypeScript stripping.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install dependencies
+        run: |
+          npm ci
+          python -m venv .venv
+          .venv/bin/pip install -r backend/requirements-dev.txt
+
+      - name: Lint
+        run: make lint
+
+      - name: Check
+        run: make check
+
+      - name: Generated data is up to date
+        run: make check-data

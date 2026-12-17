@@ -40,6 +40,7 @@ const FX_AT: (FxKind | null)[] = [
   null,
   'restoration',
   'present',
+  null,
 ];
 const SECONDS: Record<FxKind, number> = {
   condense: 3.4,
@@ -70,7 +71,10 @@ export type Refs = {
   threadNumber: SVGLineElement | null;
 };
 type Node = { x: number; y: number; tx: number; ty: number; at: number };
-type Fx = { kind: FxKind; t0: number; dur: number; rev: boolean; data: any[] };
+// Each effect kind stores its own particle shape; a typed union per kind is not worth it here.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Particle = any;
+type Fx = { kind: FxKind; t0: number; dur: number; rev: boolean; data: Particle[] };
 type Mote = { x: number; y: number; vx: number; vy: number; life: number; max: number; color: string; size: number };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -151,7 +155,7 @@ export function createEngine(canvas: HTMLCanvasElement, refs: Refs) {
 
   function make(kind: FxKind, now: number, rev: boolean): Fx {
     const r = rng(1 + (Math.floor(now) % 99991));
-    const data: any[] = [];
+    const data: Particle[] = [];
     if (kind === 'condense') {
       for (let i = 0; i < 180; i++) {
         const c = CREATURES[Math.floor(r() * CREATURES.length)],
@@ -280,7 +284,7 @@ export function createEngine(canvas: HTMLCanvasElement, refs: Refs) {
       dot(x, y, Math.max(0.4, size - j * 0.13), color, (1 - j / 16) * (j ? 0.5 : 1));
     }
   }
-  function burst(data: any[], at: P, q: number, color: string, fall = 0) {
+  function burst(data: Particle[], at: P, q: number, color: string, fall = 0) {
     if (q <= 0 || q >= 1) return;
     const e = 1 - Math.pow(1 - q, 3);
     for (const d of data)
@@ -424,7 +428,7 @@ export function createEngine(canvas: HTMLCanvasElement, refs: Refs) {
       if (u > 0 && u < 1) comet(ENSA_FROM, sets, u, 60, '#f4f8ff', 2.4);
       burst(f.data, sets, clamp((p - 0.3) / 0.25), '#e9f1ff');
     } else if (f.kind === 'present') {
-      // Mortals settle Origo too.
+      // The kings who refuse the Concord cross the range and found Origo's kingdoms.
       for (const d of f.data) {
         const q = clamp((p - d.delay) / 0.55);
         if (q <= 0 || q >= 1) continue;

@@ -107,7 +107,10 @@ export function Sidebar({
       </button>
 
       {lettersOpen && (
-        <button className={`nav-item ${slug === 'suggestions' ? 'active' : ''}`} onClick={() => navigate('suggestions')}>
+        <button
+          className={`nav-item ${slug === 'suggestions' ? 'active' : ''}`}
+          onClick={() => navigate('suggestions')}
+        >
           <Feather size={18} />
           {language === 'zh' ? '提问与建议' : 'Questions & suggestions'}
         </button>
