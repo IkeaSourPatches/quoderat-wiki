@@ -1,5 +1,5 @@
-import { addPulls, decodeCollection, emptyCollection, type Collection } from './collection';
-import { emptyPity, validatePity, type MixedReward, type PityState } from './pool';
+import { addPulls, decodeCollection, emptyCollection, type Collection } from './collection.ts';
+import { emptyPity, validatePity, type MixedReward, type PityState } from './pool.ts';
 // Ranked recipes start a fresh collection; later visits preserve this save.
 export const SAVE_KEY = 'quoderat-gacha-ranked-v1';
 // One-time rules reset: retire all previous gacha saves, without touching other site data.

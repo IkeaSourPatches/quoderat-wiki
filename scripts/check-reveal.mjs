@@ -1,20 +1,11 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import ts from 'typescript';
-import { pool, seeded } from './gacha-modules.mjs';
+import * as pool from '../src/gacha/pool.ts';
+import { seeded } from './seeded.mjs';
+import * as g from '../src/gacha/construction.ts';
+import * as plan from '../src/gacha/revealPlan.ts';
+import { createRevealEngine } from '../src/gacha/revealCanvas.ts';
 
 // The summon reveal: exact geometry, an honest telegraph, and a canvas that starts and stops cleanly.
-const url = (text) => `data:text/javascript;base64,${Buffer.from(text).toString('base64')}`;
-const compile = (name) =>
-  ts.transpileModule(readFileSync(new URL(`../src/gacha/${name}.ts`, import.meta.url), 'utf8'), {
-    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
-  }).outputText;
-const constructionURL = url(compile('construction'));
-const g = await import(constructionURL);
-const plan = await import(url(compile('revealPlan')));
-const { createRevealEngine } = await import(
-  url(compile('revealCanvas').replaceAll("'./construction'", JSON.stringify(constructionURL)))
-);
 
 // 1. Every construction is the real one.
 const near = (a, b, what, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} vs ${b}`);

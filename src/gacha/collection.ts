@@ -1,4 +1,4 @@
-import { FAMILIES, TIERS, type TierId, type Totem } from './pool';
+import { FAMILIES, TIERS, type TierId, type Totem } from './pool.ts';
 
 export const STORAGE_KEY = 'quoderat-gacha-totems';
 export const DISPLAY_SLOTS = 8;

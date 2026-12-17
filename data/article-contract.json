@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Article",
+  "description": "The shape of an article as served by GET /api/articles/. This file is the single source of truth for the field names: backend/wiki/views.py reads it for the serializer, and src/api.ts mirrors it (a Vitest test asserts the two agree).",
+  "type": "object",
+  "properties": {
+    "slug": { "type": "string", "description": "URL-safe unique identifier." },
+    "title": { "type": "string" },
+    "category": { "type": "string", "description": "World & laws, The pantheon, Characters, Creatures, or Timeline." },
+    "body": { "type": "string", "description": "Markdown source. Raw HTML is not rendered." },
+    "source": { "type": "string", "description": "Source document name; may be empty." },
+    "stats": {
+      "type": "object",
+      "additionalProperties": { "type": "string" },
+      "description": "Character attributes as an object of text values."
+    },
+    "translations": {
+      "type": "object",
+      "description": "Localized content keyed by language (e.g. zh with title, body and stats); may be empty."
+    }
+  },
+  "required": ["slug", "title", "category", "body", "source", "stats", "translations"]
+}

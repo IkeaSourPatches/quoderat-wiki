@@ -14,11 +14,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The .mjs checks strip TypeScript natively, which needs Node 22.18+.
-      # Switch to node-version-file once the repo pins a version.
+      # .nvmrc pins Node; the .mjs checks need 22.18+ for native TypeScript stripping.
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - uses: actions/setup-python@v5

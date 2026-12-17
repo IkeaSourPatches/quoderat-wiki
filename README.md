@@ -85,9 +85,11 @@ We use separate React and Django applications rather than Django HTML templates 
 
 ```sh
 npm run build                          # tsc --noEmit, then the Vite production build
+npm run test                           # Vitest frontend unit tests
 node scripts/check-localization.mjs    # bilingual data contract and timeline text, Node 22.18+
 node scripts/check-timeline.mjs        # reduced motion, visibility, animation cleanup
 node scripts/check-game.mjs            # Sai's puzzles, the court cases, Keep it flat
+node scripts/check-gacha.mjs           # gacha save, pity and merge rules
 node scripts/check-reveal.mjs          # summon reveal: exact figures, honest telegraph, canvas cleanup
 python backend/manage.py check
 python backend/manage.py test wiki
