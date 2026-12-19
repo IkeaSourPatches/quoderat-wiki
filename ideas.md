@@ -64,4 +64,6 @@ Adding power made ranks irrelevant. Replaced with same-type, same-rank recipes: 
 Before the ruler-and-compass reveal, a summon opened a ritual: drag through or tap four seals (∀ ∃ ⇒ ∴), then press a Q.E.D. core to release rays in the best reward's colour. It asked for five clicks before anything happened, then showed the rewards below the fold of the page. It was never committed; the files are still on disk as `src/gacha/SummonRitual.tsx` and `src/gacha/ritual.css`, no longer imported.
 
 ### Retired: the original compass sequence
+The intermediate 8 → 10 → 17 → 24 sequence at `7ceac49` used the golden section of the radius to draw a decagon with two pentagrams. A 32-gon study bisected each octagon arc twice.
+
 The first construction progressed from Euclid's equilateral triangle through the hexagon and pentagon to Richmond's 17-gon. The original drawings and timing are in `src/gacha/construction.ts` at `0f23aa1`. A study with 17, 34, 51 and 68 vertices made the outer polygons hard to distinguish from circles at phone size.

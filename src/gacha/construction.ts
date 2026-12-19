@@ -4,7 +4,7 @@
 // The reveal escalates through four real constructions. Each one is only drawn if the batch is
 // good enough to reach it, so how far the figure goes is an honest telegraph of the best reward:
 //   1. Bisect the quadrants to inscribe an octagon.
-//   2. Cut the radius in the golden ratio to step out a decagon.
+//   2. Inscribe an equilateral triangle at each corner of a pentagon.
 //   3. Find the regular 17-gon by Richmond's construction.
 //   4. Interleave three octagons to close a regular 24-gon.
 //
@@ -134,54 +134,65 @@ const OCTAGON_STAGE: Stage = {
   length: 2.05,
 };
 
-// 2. Ptolemy's construction. M bisects the right radius. The arc about M through P
-// meets the diameter at N. ON is the side of the decagon. Mark two steps either
-// way from P, then reflect those five points through O to complete both pentagrams.
+// 2. Ptolemy's construction gives the pentagon side PN. Swing a radius
+// from each antipode to locate the other two corners of an equilateral
+// triangle. Five such triangles give all fifteen vertices.
 export const R2 = 252;
 export const P: Pt = [500, 500 - R2];
 export const M: Pt = [O[0] + R2 / 2, O[1]];
 const rM = dist(M, P);
 export const N: Pt = [M[0] - rM, O[1]];
-export const DECAGON_SIDE = dist(O, N);
-const V1 = stepChord(P, DECAGON_SIDE),
-  V2 = stepChord(V1, DECAGON_SIDE);
-const V9 = stepChord(P, DECAGON_SIDE, -1),
-  V8 = stepChord(V9, DECAGON_SIDE, -1);
-const [V3, V4, V5, V6, V7] = [V8, V9, P, V1, V2].map(opposite);
-export const DECAGON = [P, V1, V2, V3, V4, V5, V6, V7, V8, V9];
-const fromP = arc(P, DECAGON_SIDE, dir(P, V1) - NICK, dir(P, V9) + NICK, 0.96, 0.24);
-const DECAGON_STAGE: Stage = {
+const pentagonSide = dist(P, N);
+const right = stepChord(P, pentagonSide),
+  left = stepChord(P, pentagonSide, -1);
+const pentagon = [P, right, stepChord(right, pentagonSide), stepChord(left, pentagonSide, -1), left];
+const fromP = arc(P, pentagonSide, dir(P, right) - NICK, dir(P, left) + NICK, 0.77, 0.15);
+const fromLeft = nick(left, pentagon[3], 0.94, 0.09);
+const fromRight = nick(right, pentagon[2], 1.05, 0.09);
+const antipodes = pentagon.map(opposite);
+const triangleArcs = antipodes.map((c, i) => {
+  const a = dir(c, O);
+  return arc(c, R2, a - Math.PI / 3 - NICK, a + Math.PI / 3 + NICK, 1.23 + i * 0.102, 0.084);
+});
+// A pentagon step spans three sides and a triangle step spans five.
+export const PENTADECAGON: Pt[] = Array(15);
+pentagon.forEach((v, i) => {
+  PENTADECAGON[i * 3] = v;
+  PENTADECAGON[(i * 3 + 5) % 15] = stepChord(antipodes[i], R2, -1);
+  PENTADECAGON[(i * 3 + 10) % 15] = stepChord(antipodes[i], R2);
+});
+const PENTADECAGON_STAGE: Stage = {
   steps: [
-    arc(O, R2, -Math.PI / 2, 1.5 * Math.PI, 0.02, 0.36),
-    line([O[0] - R2, O[1]], [O[0] + R2, O[1]], 'guide', 0.39, 0.17),
-    line(P, V5, 'guide', 0.39, 0.17),
-    ...midpointGuides(O, [O[0] + R2, O[1]], 0.57, 0.16),
-    arc(M, rM, dir(M, P), -Math.PI, 0.74, 0.16),
-    line(O, N, 'guide', 0.9, 0.06),
+    arc(O, R2, -Math.PI / 2, 1.5 * Math.PI, 0.01, 0.3),
+    line([O[0] - R2, O[1]], [O[0] + R2, O[1]], 'guide', 0.31, 0.13),
+    line(P, antipodes[0], 'guide', 0.31, 0.13),
+    ...midpointGuides(O, [O[0] + R2, O[1]], 0.44, 0.12),
+    arc(M, rM, dir(M, P), -Math.PI, 0.57, 0.11),
+    line(P, N, 'guide', 0.68, 0.08),
     fromP,
-    arc(V9, DECAGON_SIDE, dir(V9, V8) - NICK, dir(V9, V8) + NICK, 1.25, 0.11),
-    arc(V1, DECAGON_SIDE, dir(V1, V2) + NICK, dir(V1, V2) - NICK, 1.44, 0.11),
-    line(V9, V4, 'guide', 1.37, 0.14),
-    line(V1, V6, 'guide', 1.37, 0.14),
-    line(V8, V3, 'guide', 1.56, 0.14),
-    line(V2, V7, 'guide', 1.56, 0.14),
-    poly(circuit(DECAGON, 4), 'figure', 1.71, 0.28),
-    poly(circuit(DECAGON, 4, 5), 'figure', 1.75, 0.28),
-    poly(circuit(DECAGON), 'figure', 1.83, 0.25),
+    fromLeft,
+    fromRight,
+    ...[1, 4, 3, 2].map((i) => line(pentagon[i], antipodes[i], 'guide', 1.11, 0.11)),
+    poly(circuit(pentagon), 'guide', 1.12, 0.21),
+    ...triangleArcs,
+    ...triangleArcs.map((s, i) => poly(circuit(PENTADECAGON, 5, i * 3), 'guide', s.at + s.dur, 0.095)),
+    ...[0, 1, 2].map((i) => poly(circuit(PENTADECAGON, 6, i), 'figure', 1.74 + 0.04 * i, 0.23)),
+    poly(circuit(PENTADECAGON), 'figure', 1.85, 0.23),
   ],
   marks: [
-    { p: P, at: 0.02, label: 'P' },
-    { p: V5, at: 0.56 },
-    { p: M, at: 0.69, label: 'M' },
-    { p: N, at: 0.9, label: 'N' },
-    { p: V1, at: crossing(fromP, dir(P, V1)) },
-    { p: V9, at: crossing(fromP, dir(P, V9)) },
-    { p: V8, at: 1.305 },
-    { p: V2, at: 1.495 },
-    { p: V4, at: 1.51 },
-    { p: V6, at: 1.51 },
-    { p: V3, at: 1.7 },
-    { p: V7, at: 1.7 },
+    { p: P, at: 0.01, label: 'P' },
+    { p: M, at: 0.53, label: 'M' },
+    { p: N, at: 0.68, label: 'N' },
+    { p: left, at: crossing(fromP, dir(P, left)) },
+    { p: right, at: crossing(fromP, dir(P, right)) },
+    { p: pentagon[3], at: crossing(fromLeft, dir(left, pentagon[3])) },
+    { p: pentagon[2], at: crossing(fromRight, dir(right, pentagon[2])) },
+    ...triangleArcs.flatMap((s, i) =>
+      [5, 10].map((offset) => {
+        const p = PENTADECAGON[(3 * i + offset) % 15];
+        return { p, at: crossing(s, dir(antipodes[i], p)) };
+      }),
+    ),
   ],
   length: 2.1,
 };
@@ -322,7 +333,7 @@ const OUTER_STAGE: Stage = {
   length: 2.85,
 };
 
-export const STAGES: Stage[] = [OCTAGON_STAGE, DECAGON_STAGE, RICHMOND, OUTER_STAGE];
+export const STAGES: Stage[] = [OCTAGON_STAGE, PENTADECAGON_STAGE, RICHMOND, OUTER_STAGE];
 
 /** Keep the idle and halo paths in sync with the inked figures, omitting construction guides. */
 export const FIGURES: { polys: Pt[][]; circles: [Pt, number][] }[] = STAGES.map((stage, i) => ({

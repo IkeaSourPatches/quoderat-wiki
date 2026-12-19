@@ -44,10 +44,10 @@ const CAPTIONS: { ref: Text; prop: Text }[] = [
     prop: { en: 'Bisect each quadrant to inscribe a regular octagon.', zh: '平分四个直角，作圆内接正八边形。' },
   },
   {
-    ref: { en: 'The golden section of the radius', zh: '半径的黄金分割' },
+    ref: { en: 'Five equilateral triangles', zh: '五个等边三角形' },
     prop: {
-      en: 'Take the longer segment as the side of a regular decagon.',
-      zh: '以较长一段为边，作圆内接正十边形。',
+      en: 'Join the fifteen vertices in order to form a regular 15-gon.',
+      zh: '以正五边形的各顶点分别作圆内接等边三角形，得正十五边形。',
     },
   },
   {

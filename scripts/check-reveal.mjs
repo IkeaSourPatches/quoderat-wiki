@@ -26,10 +26,10 @@ function reaches(step, mark) {
     );
   return false;
 }
-// Each inner pattern covers every vertex exactly once, sometimes in two disjoint paths.
+// Each inner pattern covers every vertex exactly once, sometimes in disjoint paths.
 const figures = [
   { n: 8, vertices: g.OCTAGON, radius: g.R1, stride: 2, paths: 2 },
-  { n: 10, vertices: g.DECAGON, radius: g.R2, stride: 4, paths: 2 },
+  { n: 15, vertices: g.PENTADECAGON, radius: g.R2, stride: 6, paths: 3 },
   { n: 17, vertices: g.HEPTADECAGON, radius: g.R3, stride: 7, paths: 1 },
   { n: 24, vertices: g.ICOSITETRAGON, radius: g.R4, stride: 5, paths: 1 },
 ];
@@ -81,8 +81,16 @@ near(d(x, g.OCTAGON[0]), g.R1, 'X lies on the arc about A');
 near(d(x, g.OCTAGON[2]), g.R1, 'X lies on the arc about C');
 near(d(g.O, x), g.R1 + d(g.OCTAGON[1], x), 'the bisector OX passes through B');
 near(d(g.M, g.P), d(g.M, g.N), 'N lies on the arc about M through P');
-near(d(g.O, g.N), g.DECAGON_SIDE, 'ON gives the decagon side');
-near(g.DECAGON_SIDE, d(g.DECAGON[0], g.DECAGON[1]), 'the compass span matches the drawn side');
+const rim = g.PENTADECAGON;
+near(d(g.P, g.N), d(rim[0], rim[3]), 'PN gives the inscribed pentagon side');
+const triangles = g.STAGES[1].steps.filter((s) => s.kind === 'poly' && s.role === 'guide' && s.pts.length === 4);
+assert.equal(triangles.length, 5);
+triangles.forEach(({ pts }, i) => {
+  for (let j = 0; j < 3; j++) {
+    near(d(pts[j], rim[(3 * i + 5 * j) % 15]), 0, 'triangle vertex lies on the 15-gon');
+    near(d(pts[j], pts[j + 1]), Math.sqrt(3) * g.R2, 'equilateral triangle side');
+  }
+});
 near(g.N3[0] - 500, g.R3 * Math.cos((6 * Math.PI) / 17), 'Richmond N3 under P3');
 near(g.N5[0] - 500, g.R3 * Math.cos((10 * Math.PI) / 17), 'Richmond N5 under P5');
 near(d(g.P3, g.HEPTADECAGON[3]), 0, 'Richmond finds P3');
@@ -123,7 +131,7 @@ for (const stage of g.STAGES) {
 }
 for (let s = 0; s < 4; s++)
   for (const path of g.figurePaths(s)) assert.ok(!/NaN|undefined/.test(path), 'figure path is valid');
-console.log('Verified the 8-, 10-, 17- and 24-gons, interior patterns, halos and figure bounds.');
+console.log('Verified the 8-, 15-, 17- and 24-gons, interior patterns, halos and figure bounds.');
 
 // 2. Timing: every stroke inside its stage, stages in order, and the longest build under ten seconds.
 const budget = { 1: 3.2, 2: 5.2, 3: 7.2, 4: 9.4 };

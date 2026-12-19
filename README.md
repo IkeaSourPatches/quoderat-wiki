@@ -226,7 +226,7 @@ Every summon is drawn with ruler and compass on a full-screen slate, and the con
 | Best reward | The figure reaches | Ink |
 |---|---|---|
 | B or A | An octagon from two squares, with each quadrant bisected | chalk (an A closes in verdigris) |
-| S or 3★ | A decagon with two pentagrams, using the golden section of the radius | lapis |
+| S or 3★ | A 15-gon from five equilateral triangles, with three interlocking pentagrams | lapis |
 | SS or 4★ | A 17-gon and its seven-step star, using Richmond's construction (1893) | amethyst |
 | 5★ | A 24-gon from three interleaved octagons, with a star joining every fifth vertex | gilt |
 
