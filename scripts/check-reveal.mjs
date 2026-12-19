@@ -133,19 +133,16 @@ for (let s = 0; s < 4; s++)
   for (const path of g.figurePaths(s)) assert.ok(!/NaN|undefined/.test(path), 'figure path is valid');
 console.log('Verified the 8-, 15-, 17- and 24-gons, interior patterns, halos and figure bounds.');
 
-// 2. Timing: every stroke inside its stage, stages in order, and the longest build under ten seconds.
-const budget = { 1: 3.2, 2: 5.2, 3: 7.2, 4: 9.4 };
-// Preserve the original playback cadence, including acceleration of the earlier stages.
-const lengths = [2.05, 2.1, 2.5, 2.85];
-const speeds = { 1: [1.1], 2: [1.25, 1.05], 3: [1.45, 1.3, 1.05], 4: [1.7, 1.55, 1.3, 1] };
+// 2. Each construction keeps its own tempo even in a longer sequence.
+const durations = [2.1, 2.9, 3.5, 3.2];
 for (const n of [1, 2, 3, 4]) {
   const s = g.schedule(n);
   assert.equal(s.stages.length, n);
   s.stages.forEach((st, i) => {
-    near(st.t0, i ? s.stages[i - 1].t1 + 0.24 : 0, 'stage starts on time');
-    near(st.t1 - st.t0, lengths[i] / speeds[n][i], 'original stage duration');
+    near(st.t0, i ? s.stages[i - 1].t1 + 0.36 : 0, 'stage starts on time');
+    near(st.t1 - st.t0, durations[i], 'drawing time');
   });
-  near(s.close - s.stages.at(-1).t1, 0.24, 'pause before Q.E.D.');
+  near(s.close - s.stages.at(-1).t1, 0.36, 'pause before Q.E.D.');
   near(s.collapse - s.close, 0.5, 'Q.E.D. duration');
   near(s.burst - s.collapse, 0.36, 'collapse duration');
   const sweeps = s.steps.filter((step) => step.kind === 'arc' && step.compass);
@@ -166,7 +163,7 @@ for (const n of [1, 2, 3, 4]) {
     s.close > s.stages[n - 1].t1 && s.collapse > s.close && s.burst > s.collapse,
     'close, collapse, burst in order',
   );
-  assert.ok(s.burst <= budget[n], `${n} stages burst by ${budget[n]}s (got ${s.burst.toFixed(2)})`);
+  if (n === 4) near(s.burst, 14, 'full construction through the burst');
 }
 assert.throws(() => g.schedule(5));
 
@@ -260,7 +257,7 @@ const run = (stages, act) => {
   return events;
 };
 const full = run(4, () => {
-  for (let i = 0; i < 700; i++) tick();
+  for (let i = 0; i < 900; i++) tick();
 });
 assert.deepEqual(full, ['stage0', 'stage1', 'stage2', 'stage3', 'close', 'burst'], 'a full 5★ build in order');
 const forwarded = run(3, (e) => {

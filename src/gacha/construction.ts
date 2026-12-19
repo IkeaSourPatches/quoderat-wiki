@@ -351,17 +351,12 @@ export const figurePaths = (stage: number): string[] => {
   ];
 };
 
-// Playback. Earlier stages speed up when more follow, so a long build still lands in about nine
-// seconds; the pause after each stage is where the figure either closes or breaks open.
-export const PAUSE = 0.24,
+// Give each construction the same drawing time regardless of how many follow.
+// The middle stages need longer for the repeated sweeps and angle bisections.
+const DRAW_SECONDS = [2.1, 2.9, 3.5, 3.2] as const;
+export const PAUSE = 0.36,
   CLOSE = 0.5,
   COLLAPSE = 0.36;
-export const SPEEDS: Record<1 | 2 | 3 | 4, number[]> = {
-  1: [1.1],
-  2: [1.25, 1.05],
-  3: [1.45, 1.3, 1.05],
-  4: [1.7, 1.55, 1.3, 1],
-};
 export type Timed = Step & { stage: number; t0: number; t1: number };
 export type TimedMark = Mark & { stage: number; t: number };
 export type Schedule = {
@@ -383,13 +378,13 @@ export function schedule(count: 1 | 2 | 3 | 4): Schedule {
     stages: { t0: number; t1: number }[] = [];
   let t = 0;
   STAGES.slice(0, count).forEach((stage, s) => {
-    const speed = SPEEDS[count][s],
+    const scale = DRAW_SECONDS[s] / stage.length,
       t0 = t;
     for (const step of stage.steps)
-      steps.push({ ...step, stage: s, t0: t0 + step.at / speed, t1: t0 + (step.at + step.dur) / speed });
-    for (const mark of stage.marks) marks.push({ ...mark, stage: s, t: t0 + mark.at / speed });
-    stages.push({ t0, t1: t0 + stage.length / speed });
-    t = t0 + stage.length / speed + PAUSE;
+      steps.push({ ...step, stage: s, t0: t0 + step.at * scale, t1: t0 + (step.at + step.dur) * scale });
+    for (const mark of stage.marks) marks.push({ ...mark, stage: s, t: t0 + mark.at * scale });
+    stages.push({ t0, t1: t0 + DRAW_SECONDS[s] });
+    t = t0 + DRAW_SECONDS[s] + PAUSE;
   });
   const close = t,
     collapse = close + CLOSE;
