@@ -16,10 +16,10 @@ export const gradeOf = (r: MixedReward): Grade =>
         : 2
     : ({ common: 0, strong: 1, elite: 2, epic: 3 } as const)[r.totem.tier];
 
-/** How many constructions the best reward earns: B and A stop at the triangle. */
+/** How many constructions the best reward earns: B and A stop at the octagon. */
 export const stagesFor = (grade: Grade) => (grade < 2 ? 1 : grade) as 1 | 2 | 3 | 4;
 
-/** Ink of each stage: the triangle is chalk, every later stage is the pigment it stands for. */
+/** Ink of each stage: the octagon is chalk, every later stage is the pigment it stands for. */
 export const stageInk = (stage: number) => PIGMENTS[stage === 0 ? 0 : stage + 1];
 
 /** Which construction frames a reward of this grade (halo behind its splash). */

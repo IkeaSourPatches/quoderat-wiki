@@ -40,20 +40,26 @@ type Phase = 'construct' | 'cards' | 'summary';
 
 const CAPTIONS: { ref: Text; prop: Text }[] = [
   {
-    ref: { en: 'Euclid I.1', zh: '欧几里得 I.1' },
-    prop: { en: 'On a given straight line, construct an equilateral triangle.', zh: '在给定的线段上作等边三角形。' },
+    ref: { en: 'Angle bisection', zh: '角平分线' },
+    prop: { en: 'Bisect each quadrant to inscribe a regular octagon.', zh: '平分四个直角，作圆内接正八边形。' },
   },
   {
-    ref: { en: 'Euclid IV.15', zh: '欧几里得 IV.15' },
-    prop: { en: 'In a given circle, inscribe a regular hexagon.', zh: '在给定的圆内作内接正六边形。' },
-  },
-  {
-    ref: { en: 'Euclid IV.11', zh: '欧几里得 IV.11' },
-    prop: { en: 'In a given circle, inscribe a regular pentagon.', zh: '在给定的圆内作内接正五边形。' },
+    ref: { en: 'The golden section of the radius', zh: '半径的黄金分割' },
+    prop: {
+      en: 'Take the longer segment as the side of a regular decagon.',
+      zh: '以较长一段为边，作圆内接正十边形。',
+    },
   },
   {
     ref: { en: 'Gauss, 1796', zh: '高斯，1796' },
     prop: { en: 'The regular 17-gon can be constructed with ruler and compass.', zh: '正十七边形可以用尺规作出。' },
+  },
+  {
+    ref: { en: '60° − 45° = 15°', zh: '60° − 45° = 15°' },
+    prop: {
+      en: 'Interleave three regular octagons to inscribe a regular 24-gon.',
+      zh: '将三个正八边形交错排列，作圆内接正二十四边形。',
+    },
   },
 ];
 // How long a splash stays up before moving on by itself, by grade.

@@ -3,10 +3,10 @@
 //
 // The reveal escalates through four real constructions. Each one is only drawn if the batch is
 // good enough to reach it, so how far the figure goes is an honest telegraph of the best reward:
-//   1. Euclid I.1   – an equilateral triangle on a given line (every summon)
-//   2. Euclid IV.15 – a regular hexagon in a circle (best reward S or 3★)
-//   3. Euclid IV.11 – a regular pentagon in a circle, by Ptolemy's golden-ratio steps (SS or 4★)
-//   4. The regular 17-gon, which Gauss proved constructible in 1796, by Richmond's 1893 steps (5★)
+//   1. Bisect the quadrants to inscribe an octagon.
+//   2. Cut the radius in the golden ratio to step out a decagon.
+//   3. Find the regular 17-gon by Richmond's construction.
+//   4. Interleave three octagons to close a regular 24-gon.
 //
 // Everything lives in a 1000 × 1000 box with y pointing down, centred on O = (500, 500).
 // Angles are canvas angles: 0 points right and positive angles turn clockwise on screen.
@@ -28,7 +28,6 @@ export const O: Pt = [500, 500];
 export const onCircle = (c: Pt, r: number, a: number): Pt => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)];
 export const dist = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 export const dir = (from: Pt, to: Pt) => Math.atan2(to[1] - from[1], to[0] - from[0]);
-const opposite = (p: Pt): Pt => [2 * O[0] - p[0], 2 * O[1] - p[1]];
 const line = (a: Pt, b: Pt, role: Role, at: number, dur: number): Step => ({ kind: 'line', a, b, role, at, dur });
 const arc = (c: Pt, r: number, a0: number, a1: number, at: number, dur: number): Step => ({
   kind: 'arc',
@@ -41,113 +40,118 @@ const arc = (c: Pt, r: number, a0: number, a1: number, at: number, dur: number):
   dur,
   compass: true,
 });
-const poly = (pts: Pt[], role: Role, at: number, dur: number): Step => ({ kind: 'poly', pts, role, at, dur });
+const poly = (pts: Pt[], role: Role, at: number, dur: number) => ({ kind: 'poly' as const, pts, role, at, dur });
+/** Invert the cubic ease-in-out used by the pencil in revealCanvas. */
+const timeAt = (s: Step, u: number) => s.at + (u < 0.5 ? Math.cbrt(u / 4) : 1 - Math.cbrt((1 - u) / 4)) * s.dur;
 /** When a compass sweep passes a given angle, so a mark can appear as the pencil crosses it. */
 const crossing = (s: Step, angle: number) => {
   if (s.kind !== 'arc') return s.at;
   const span = s.a1 - s.a0,
     sign = Math.sign(span) || 1;
   const turned = (((sign * (angle - s.a0)) % TAU) + TAU) % TAU;
-  return s.at + Math.min(1, turned / Math.abs(span)) * s.dur;
+  return timeAt(s, Math.min(1, turned / Math.abs(span)));
 };
 
-// 1. Euclid I.1. On the given line AB, circles about A and B meet at C; ABC is equilateral.
-export const SIDE = 300;
-const HEIGHT = (SIDE * Math.sqrt(3)) / 2;
-export const A: Pt = [500 - SIDE / 2, 500 + HEIGHT / 3];
-export const B: Pt = [500 + SIDE / 2, 500 + HEIGHT / 3];
-export const C: Pt = [500, 500 - (2 * HEIGHT) / 3];
-const circleA = arc(A, SIDE, 0, -TAU, 0.4, 0.58);
-const circleB = arc(B, SIDE, Math.PI, 3 * Math.PI, 1.12, 0.58);
-const I1: Stage = {
+const regular = (n: number, r: number) =>
+  Array.from({ length: n }, (_, i) => onCircle(O, r, -Math.PI / 2 + (i * TAU) / n));
+/** Trace one closed circuit, including the starting vertex again at the end. */
+const circuit = (points: Pt[], step = 1, start = 0) => {
+  const out = [points[start]];
+  let i = start;
+  do {
+    i = (i + step) % points.length;
+    out.push(points[i]);
+  } while (i !== start);
+  return out;
+};
+const NICK = 0.17; // how far a marking arc runs past the point it marks
+
+// 1. Two equal arcs about adjacent ends of the perpendicular diameters meet at O and X.
+// OX bisects the quadrant. Its perpendicular gives the other two missing corners.
+export const R1 = 186;
+export const OCTAGON = regular(8, R1);
+const [A, B, C, D, E, F, G, H] = OCTAGON;
+const X: Pt = [C[0], A[1]];
+const fromC = arc(C, R1, Math.PI, 1.5 * Math.PI + NICK, 0.94, 0.25);
+const bisector = line(X, F, 'guide', 1.2, 0.21);
+const OCTAGON_STAGE: Stage = {
   steps: [
-    line(A, B, 'figure', 0, 0.34),
-    circleA,
-    circleB,
-    line(C, A, 'figure', 1.76, 0.24),
-    line(C, B, 'figure', 1.76, 0.24),
+    arc(O, R1, -Math.PI / 2, 1.5 * Math.PI, 0, 0.44),
+    line(A, E, 'guide', 0.44, 0.16),
+    line(G, C, 'guide', 0.44, 0.16),
+    arc(A, R1, Math.PI / 2, -NICK, 0.62, 0.25),
+    fromC,
+    bisector,
+    line(D, H, 'guide', 1.31, 0.19),
+    poly(circuit(OCTAGON, 2), 'figure', 1.42, 0.32),
+    poly(circuit(OCTAGON, 2, 1), 'figure', 1.55, 0.32),
+    poly(circuit(OCTAGON), 'figure', 1.68, 0.34),
   ],
   marks: [
-    { p: A, at: 0.02, label: 'A' },
-    { p: B, at: 0.32, label: 'B' },
-    { p: C, at: crossing(circleB, dir(B, C)), label: 'C' },
+    { p: A, at: 0, label: 'A' },
+    { p: E, at: 0.6 },
+    { p: G, at: 0.44 },
+    { p: C, at: 0.6, label: 'C', side: [1, 0] },
+    { p: X, at: crossing(fromC, dir(C, X)), label: 'X' },
+    { p: B, at: timeAt(bisector, dist(X, B) / dist(X, F)), label: 'B', side: [0, -1] },
+    { p: F, at: 1.41 },
+    { p: D, at: 1.31 },
+    { p: H, at: 1.5 },
   ],
   length: 2.05,
 };
 
-// 2. Euclid IV.15. The circle through A, B and C has radius R1. Stepping R1 around it from each of
-// A, B and C finds the opposite points D, E and F; together they make the regular hexagon.
-export const R1 = SIDE / Math.sqrt(3);
-export const D: Pt = opposite(B),
-  E: Pt = opposite(A),
-  F: Pt = opposite(C);
-const aroundC = arc(C, R1, dir(C, O), dir(C, O) + TAU, 0.52, 0.26);
-const aroundA = arc(A, R1, dir(A, O), dir(A, O) + TAU, 0.84, 0.26);
-const aroundB = arc(B, R1, dir(B, O), dir(B, O) + TAU, 1.16, 0.26);
-export const HEXAGON: Pt[] = [C, E, B, F, A, D, C];
-const IV15: Stage = {
+// 2. Ptolemy's construction. M bisects the right radius. The arc about M through P
+// meets the diameter at N. ON is the side of the decagon. Mark two steps either
+// way from P, then reflect those five points through O to complete both pentagrams.
+export const R2 = 252;
+export const DECAGON = regular(10, R2);
+export const P = DECAGON[0];
+export const M: Pt = [O[0] + R2 / 2, O[1]];
+const rM = dist(M, P);
+export const N: Pt = [M[0] - rM, O[1]];
+export const DECAGON_SIDE = dist(O, N);
+const [, V1, V2, V3, V4, V5, V6, V7, V8, V9] = DECAGON;
+const fromP = arc(P, DECAGON_SIDE, dir(P, V1) - NICK, dir(P, V9) + NICK, 0.96, 0.24);
+const DECAGON_STAGE: Stage = {
   steps: [
-    arc(O, R1, -Math.PI / 2, 1.5 * Math.PI, 0.05, 0.4),
-    aroundC,
-    aroundA,
-    aroundB,
-    poly([E, F, D, E], 'figure', 1.48, 0.32),
-    poly(HEXAGON, 'figure', 1.7, 0.38),
+    arc(O, R2, -Math.PI / 2, 1.5 * Math.PI, 0.02, 0.36),
+    line([O[0] - R2, O[1]], [O[0] + R2, O[1]], 'guide', 0.39, 0.17),
+    line(P, V5, 'guide', 0.39, 0.17),
+    arc(M, rM, dir(M, P), -Math.PI, 0.59, 0.26),
+    line(O, N, 'guide', 0.85, 0.11),
+    fromP,
+    arc(V9, DECAGON_SIDE, dir(V9, V8) - NICK, dir(V9, V8) + NICK, 1.25, 0.11),
+    arc(V1, DECAGON_SIDE, dir(V1, V2) + NICK, dir(V1, V2) - NICK, 1.44, 0.11),
+    line(V9, V4, 'guide', 1.37, 0.14),
+    line(V1, V6, 'guide', 1.37, 0.14),
+    line(V8, V3, 'guide', 1.56, 0.14),
+    line(V2, V7, 'guide', 1.56, 0.14),
+    poly(circuit(DECAGON, 4), 'figure', 1.61, 0.32),
+    poly(circuit(DECAGON, 4, 5), 'figure', 1.68, 0.32),
+    poly(circuit(DECAGON), 'figure', 1.76, 0.32),
   ],
   marks: [
-    { p: D, at: crossing(aroundA, dir(A, D) + TAU), label: 'D' },
-    { p: E, at: crossing(aroundB, dir(B, E) + TAU), label: 'E' },
-    { p: F, at: crossing(aroundB, dir(B, F) + TAU), label: 'F' },
+    { p: P, at: 0.02, label: 'P' },
+    { p: V5, at: 0.56 },
+    { p: M, at: 0.56, label: 'M' },
+    { p: N, at: 0.85, label: 'N' },
+    { p: V1, at: crossing(fromP, dir(P, V1)) },
+    { p: V9, at: crossing(fromP, dir(P, V9)) },
+    { p: V8, at: 1.305 },
+    { p: V2, at: 1.495 },
+    { p: V4, at: 1.51 },
+    { p: V6, at: 1.51 },
+    { p: V3, at: 1.7 },
+    { p: V7, at: 1.7 },
   ],
   length: 2.1,
 };
 
-// 3. Euclid IV.11, by Ptolemy's construction. With M the midpoint of OQ, the arc about M through the
-// top point P cuts the diameter at N, and PN is the side of the regular pentagon in the circle R2.
-export const R2 = 300;
-export const P: Pt = [500, 500 - R2];
-const Q: Pt = [500 + R2, 500];
-export const M: Pt = [(O[0] + Q[0]) / 2, 500];
-const rM = dist(M, P);
-export const N: Pt = [M[0] - rM, 500];
-export const PENTAGON_SIDE = dist(P, N);
-export const PENTAGON: Pt[] = Array.from({ length: 5 }, (_, k) => onCircle(O, R2, -Math.PI / 2 + (k * TAU) / 5));
-const [V0, V1, V2, V3, V4] = PENTAGON;
-const NICK = 0.17; // how far a marking arc runs past the point it marks
-const fromM = arc(M, rM, dir(M, P), -Math.PI, 0.66, 0.28);
-const fromP = arc(P, PENTAGON_SIDE, dir(P, V1) - NICK, dir(P, V4) + NICK, 1.12, 0.3);
-const fromV1 = arc(V1, PENTAGON_SIDE, dir(V1, V2) - NICK, dir(V1, V2) + NICK, 1.48, 0.14);
-const fromV4 = arc(V4, PENTAGON_SIDE, dir(V4, V3) + NICK, dir(V4, V3) - NICK, 1.66, 0.14);
-export const PENTAGRAM: Pt[] = [V0, V2, V4, V1, V3, V0];
-const IV11: Stage = {
-  steps: [
-    arc(O, R2, -Math.PI / 2, 1.5 * Math.PI, 0.05, 0.38),
-    line([500 - R2, 500], Q, 'guide', 0.45, 0.18),
-    line(P, [500, 500 + R2], 'guide', 0.45, 0.18),
-    fromM,
-    line(P, N, 'guide', 0.96, 0.12),
-    fromP,
-    fromV1,
-    fromV4,
-    poly(PENTAGRAM, 'figure', 1.86, 0.44),
-    poly([...PENTAGON, V0], 'figure', 2.12, 0.36),
-  ],
-  marks: [
-    { p: P, at: 0.05, label: 'P' },
-    { p: M, at: 0.64, label: 'M' },
-    { p: N, at: 0.94, label: 'N' },
-    { p: V1, at: crossing(fromP, dir(P, V1)) },
-    { p: V4, at: crossing(fromP, dir(P, V4)) },
-    { p: V2, at: crossing(fromV1, dir(V1, V2)) },
-    { p: V3, at: crossing(fromV4, dir(V4, V3)) },
-  ],
-  length: 2.5,
-};
-
-// 4. The regular 17-gon by Richmond's construction (1893). OJ is a quarter of OB; angle OJE is a
+// 3. The regular 17-gon by Richmond's construction (1893). OJ is a quarter of OB; angle OJE is a
 // quarter of angle OJP0; angle EJF is 45°. The circle on FP0 cuts OB at K, and the circle about E
 // through K cuts the diameter at N3 and N5, directly below the vertices P3 and P5.
-export const R3 = 400;
+export const R3 = 320;
 export const P0: Pt = [500 + R3, 500];
 export const J: Pt = [500, 500 - R3 / 4];
 const quarter =
@@ -165,7 +169,7 @@ export const P5: Pt = [N5[0], 500 - Math.sqrt(R3 * R3 - (N5[0] - 500) ** 2)];
 /** Vertices counter-clockwise on screen from P0, so vertex k is P_k in Richmond's naming. */
 export const HEPTADECAGON: Pt[] = Array.from({ length: 17 }, (_, k) => onCircle(O, R3, (-k * TAU) / 17));
 export const STAR_STEP = 7;
-export const STAR17: Pt[] = Array.from({ length: 18 }, (_, i) => HEPTADECAGON[(i * STAR_STEP) % 17]);
+export const STAR17: Pt[] = circuit(HEPTADECAGON, STAR_STEP);
 const onFP0 = arc(cF, rF, 0, -Math.PI, 1, 0.26);
 const aboutE = arc(E17, rE, 0, -Math.PI, 1.3, 0.26);
 const RICHMOND: Stage = {
@@ -180,8 +184,8 @@ const RICHMOND: Stage = {
     aboutE,
     line(N3, P3, 'guide', 1.58, 0.12),
     line(N5, P5, 'guide', 1.58, 0.12),
-    poly(STAR17, 'figure', 2.06, 0.64),
-    poly([...HEPTADECAGON, HEPTADECAGON[0]], 'figure', 2.4, 0.4),
+    poly(STAR17, 'figure', 1.92, 0.52),
+    poly(circuit(HEPTADECAGON), 'figure', 2.14, 0.33),
   ],
   marks: [
     { p: J, at: 0.62, label: 'J', side: [-1, 0] },
@@ -192,28 +196,57 @@ const RICHMOND: Stage = {
     { p: N5, at: 1.56, label: 'N₅' },
     ...HEPTADECAGON.map((p, k) => ({
       p,
-      at: 1.72 + k * 0.022,
+      at: 1.7 + k * 0.014,
       label: k === 0 ? 'P₀' : k === 3 ? 'P₃' : k === 5 ? 'P₅' : undefined,
     })),
+  ],
+  length: 2.5,
+};
+
+// 4. Project the opening octagon onto the outer circle. A radius-length chord
+// turns 60°, which is one 45° octagon step plus 15°. The two rotations by ±60°
+// fill the two gaps between each pair of original vertices. Step 5 visits all 24.
+export const R4 = 424;
+export const ICOSITETRAGON = regular(24, R4);
+const outer = ICOSITETRAGON;
+const north = outer[0],
+  south = outer[12];
+const fromNorth = arc(north, R4, Math.PI / 6 - NICK, (5 * Math.PI) / 6 + NICK, 0.72, 0.36);
+const fromSouth = arc(south, R4, (-5 * Math.PI) / 6 - NICK, -Math.PI / 6 + NICK, 1.17, 0.36);
+const rotatedOctagons = [
+  poly(circuit(outer, 3, 4), 'guide', 1.55, 0.41),
+  poly(circuit(outer, 3, 20), 'guide', 1.67, 0.41),
+];
+const OUTER_STAGE: Stage = {
+  steps: [
+    arc(O, R4, -Math.PI / 2, 1.5 * Math.PI, 0.02, 0.42),
+    ...OCTAGON.map((p, i) => line(p, outer[i * 3], 'guide', 0.44 + (i % 4) * 0.03, 0.16)),
+    poly(circuit(outer, 3), 'guide', 0.62, 0.33),
+    fromNorth,
+    fromSouth,
+    ...rotatedOctagons,
+    poly(circuit(outer, 5), 'figure', 2.02, 0.74),
+    poly(circuit(outer), 'figure', 2.37, 0.43),
+  ],
+  marks: [
+    ...OCTAGON.map((_, i) => ({ p: outer[i * 3], at: 0.6 + (i % 4) * 0.03, label: i === 0 ? 'A' : undefined })),
+    { p: outer[4], at: crossing(fromNorth, dir(north, outer[4])), label: 'B' },
+    { p: outer[20], at: crossing(fromNorth, dir(north, outer[20])), label: 'C' },
+    { p: outer[16], at: crossing(fromSouth, dir(south, outer[16])) },
+    { p: outer[8], at: crossing(fromSouth, dir(south, outer[8])) },
+    // The sweeps already marked the first and opposite vertices of each octagon.
+    ...rotatedOctagons.flatMap((s) => [1, 2, 3, 5, 6, 7].map((i) => ({ p: s.pts[i], at: timeAt(s, i / 8) }))),
   ],
   length: 2.85,
 };
 
-export const STAGES: Stage[] = [I1, IV15, IV11, RICHMOND];
+export const STAGES: Stage[] = [OCTAGON_STAGE, DECAGON_STAGE, RICHMOND, OUTER_STAGE];
 
-/** The finished figure of each stage, used as the halo behind a reveal and on the idle stage. */
-export const FIGURES: { polys: Pt[][]; circles: [Pt, number][] }[] = [
-  {
-    polys: [[A, B, C, A]],
-    circles: [
-      [A, SIDE],
-      [B, SIDE],
-    ],
-  },
-  { polys: [[A, B, C, A], [D, E, F, D], HEXAGON], circles: [[O, R1]] },
-  { polys: [PENTAGRAM, [...PENTAGON, V0]], circles: [[O, R2]] },
-  { polys: [STAR17, [...HEPTADECAGON, HEPTADECAGON[0]]], circles: [[O, R3]] },
-];
+/** Keep the idle and halo paths in sync with the inked figures, omitting construction guides. */
+export const FIGURES: { polys: Pt[][]; circles: [Pt, number][] }[] = STAGES.map((stage, i) => ({
+  polys: stage.steps.flatMap((s) => (s.kind === 'poly' && s.role === 'figure' ? [s.pts] : [])),
+  circles: [[O, [R1, R2, R3, R4][i]]],
+}));
 const fmt = (n: number) => +n.toFixed(2);
 export const figurePaths = (stage: number): string[] => {
   const f = FIGURES[stage];
