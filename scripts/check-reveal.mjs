@@ -10,6 +10,22 @@ import { createRevealEngine } from '../src/gacha/revealCanvas.ts';
 // 1. Every construction is the real one.
 const near = (a, b, what, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} vs ${b}`);
 const d = g.dist;
+// A corner has to be located by the pencil before the finished pattern can use it.
+// Sample the actual eased position, excluding polygon strokes and outlines.
+function reaches(step, mark) {
+  const t = (mark.at - step.at) / step.dur;
+  if (step.role !== 'guide' || t < -1e-9 || t > 1 + 1e-9) return false;
+  const u = t < 0.5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3;
+  if (step.kind === 'arc') return d(mark.p, g.onCircle(step.c, step.r, step.a0 + (step.a1 - step.a0) * u)) < 1e-7;
+  if (step.kind === 'line')
+    return (
+      d(
+        mark.p,
+        step.a.map((x, i) => x + (step.b[i] - x) * u),
+      ) < 1e-7
+    );
+  return false;
+}
 // Each inner pattern covers every vertex exactly once, sometimes in two disjoint paths.
 const figures = [
   { n: 8, vertices: g.OCTAGON, radius: g.R1, stride: 2, paths: 2 },
@@ -23,6 +39,14 @@ figures.forEach(({ n, vertices, radius, stride, paths }, i) => {
   const stage = g.STAGES[i],
     { polys, circles } = g.FIGURES[i];
   assert.equal(vertices.length, n);
+  const start = Math.min(...stage.steps.filter((s) => s.role === 'figure').map((s) => s.at));
+  for (const mark of stage.marks) {
+    assert.ok(mark.at <= start, `${n}-gon marks precede the finished figure`);
+    assert.ok(
+      stage.steps.some((s) => reaches(s, mark)),
+      `${n}-gon mark at ${mark.at} must coincide with a guide stroke`,
+    );
+  }
   const chord = (step) => 2 * radius * Math.sin((step * Math.PI) / n);
   vertices.forEach((p, j) => {
     near(d(g.O, p), radius, `${n}-gon circumradius`);

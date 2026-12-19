@@ -635,13 +635,15 @@ export function createRevealEngine(canvas: HTMLCanvasElement, options: RevealOpt
         const u = easeInOut(clamp((t - step.t0) / (step.t1 - step.t0)));
         trace(step, u);
         const figure = step.role === 'figure';
+        // Leave a faint record of the construction without burying the star in compass arcs.
+        const opacity = figure ? 1 : lerp(1, 0.23, clamp((t - step.t1) / 0.45));
         glowStroke(
           inkOf(step.stage),
-          strength(step.stage, figure),
+          strength(step.stage, figure) * opacity,
           figure ? (w < 600 ? 1.6 : 2) : w < 600 ? 0.9 : 1.1,
           figure || t < step.t1 + 0.3,
         );
-        if (u < 1) nib(head(step, u), inkOf(step.stage));
+        if (u < 1 && step.compass !== false) nib(head(step, u), inkOf(step.stage));
       }
       marks();
       const q = pose();

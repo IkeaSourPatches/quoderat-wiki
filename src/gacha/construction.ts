@@ -52,8 +52,30 @@ const crossing = (s: Step, angle: number) => {
   return timeAt(s, Math.min(1, turned / Math.abs(span)));
 };
 
-const regular = (n: number, r: number) =>
-  Array.from({ length: n }, (_, i) => onCircle(O, r, -Math.PI / 2 + (i * TAU) / n));
+// Second circle intersection, with the compass centred at a point on the rim.
+// Resolve the new radius into components parallel and perpendicular to the old one.
+function stepChord(p: Pt, span: number, turn = 1): Pt {
+  const x = p[0] - O[0],
+    y = p[1] - O[1];
+  const cos = 1 - (span * span) / (2 * (x * x + y * y)),
+    sin = turn * Math.sqrt(1 - cos * cos);
+  return [O[0] + x * cos - y * sin, O[1] + x * sin + y * cos];
+}
+const opposite = ([x, y]: Pt): Pt => [2 * O[0] - x, 2 * O[1] - y];
+const mirror = ([x, y]: Pt): Pt => [x, 2 * O[1] - y];
+const nick = (c: Pt, p: Pt, at: number, dur: number) => arc(c, dist(c, p), dir(c, p) - 0.2, dir(c, p) + 0.2, at, dur);
+// Equal-radius arcs at each end of a segment locate its perpendicular bisector.
+// The paired guide strokes run together while the compass follows the main sweep.
+function midpointGuides(a: Pt, b: Pt, at: number, dur: number): Step[] {
+  const dx = b[0] - a[0],
+    dy = b[1] - a[1],
+    m: Pt = [a[0] + dx / 2, a[1] + dy / 2];
+  const ends = [-1, 1].map((sign): Pt => [m[0] - sign * dy * 0.5, m[1] + sign * dx * 0.5]);
+  return [
+    ...ends.flatMap((p) => [a, b].map((c) => ({ ...nick(c, p, at, dur * 0.5), compass: false }))),
+    line(ends[0], ends[1], 'guide', at + dur * 0.5, dur * 0.5),
+  ];
+}
 /** Trace one closed circuit, including the starting vertex again at the end. */
 const circuit = (points: Pt[], step = 1, start = 0) => {
   const out = [points[start]];
@@ -66,37 +88,48 @@ const circuit = (points: Pt[], step = 1, start = 0) => {
 };
 const NICK = 0.17; // how far a marking arc runs past the point it marks
 
-// 1. Two equal arcs about adjacent ends of the perpendicular diameters meet at O and X.
-// OX bisects the quadrant. Its perpendicular gives the other two missing corners.
+// 1. Construct the perpendicular diameters, then bisect both upper quadrants.
 export const R1 = 186;
-export const OCTAGON = regular(8, R1);
-const [A, B, C, D, E, F, G, H] = OCTAGON;
-const X: Pt = [C[0], A[1]];
-const fromC = arc(C, R1, Math.PI, 1.5 * Math.PI + NICK, 0.94, 0.25);
-const bisector = line(X, F, 'guide', 1.2, 0.21);
+const A: Pt = [500, 500 - R1],
+  E = opposite(A),
+  C: Pt = [500 + R1, 500],
+  G = opposite(C);
+const X: Pt = [C[0], A[1]],
+  Y: Pt = [G[0], A[1]];
+const B = onCircle(O, R1, dir(O, X)),
+  H = onCircle(O, R1, dir(O, Y)),
+  F = opposite(B),
+  D = opposite(H);
+export const OCTAGON = [A, B, C, D, E, F, G, H];
+const fromC = nick(C, X, 0.9, 0.15),
+  fromG = nick(G, Y, 1.1, 0.15);
+const rightBisector = line(X, F, 'guide', 1.06, 0.21);
+const leftBisector = line(Y, D, 'guide', 1.26, 0.21);
 const OCTAGON_STAGE: Stage = {
   steps: [
-    arc(O, R1, -Math.PI / 2, 1.5 * Math.PI, 0, 0.44),
-    line(A, E, 'guide', 0.44, 0.16),
-    line(G, C, 'guide', 0.44, 0.16),
-    arc(A, R1, Math.PI / 2, -NICK, 0.62, 0.25),
+    arc(O, R1, -Math.PI / 2, 1.5 * Math.PI, 0, 0.38),
+    line(A, E, 'guide', 0.38, 0.14),
+    ...midpointGuides(A, E, 0.52, 0.2),
+    arc(A, R1, Math.PI + NICK, -NICK, 0.57, 0.28),
     fromC,
-    bisector,
-    line(D, H, 'guide', 1.31, 0.19),
-    poly(circuit(OCTAGON, 2), 'figure', 1.42, 0.32),
-    poly(circuit(OCTAGON, 2, 1), 'figure', 1.55, 0.32),
-    poly(circuit(OCTAGON), 'figure', 1.68, 0.34),
+    fromG,
+    rightBisector,
+    leftBisector,
+    poly(circuit(OCTAGON, 2), 'figure', 1.49, 0.28),
+    poly(circuit(OCTAGON, 2, 1), 'figure', 1.61, 0.28),
+    poly(circuit(OCTAGON), 'figure', 1.73, 0.29),
   ],
   marks: [
     { p: A, at: 0, label: 'A' },
-    { p: E, at: 0.6 },
-    { p: G, at: 0.44 },
-    { p: C, at: 0.6, label: 'C', side: [1, 0] },
+    { p: E, at: 0.52 },
+    { p: C, at: 0.62, label: 'C', side: [1, 0] },
+    { p: G, at: 0.72 },
     { p: X, at: crossing(fromC, dir(C, X)), label: 'X' },
-    { p: B, at: timeAt(bisector, dist(X, B) / dist(X, F)), label: 'B', side: [0, -1] },
-    { p: F, at: 1.41 },
-    { p: D, at: 1.31 },
-    { p: H, at: 1.5 },
+    { p: Y, at: crossing(fromG, dir(G, Y)), label: 'Y' },
+    { p: B, at: timeAt(rightBisector, dist(X, B) / dist(X, F)), label: 'B', side: [0, -1] },
+    { p: F, at: 1.27 },
+    { p: H, at: timeAt(leftBisector, dist(Y, H) / dist(Y, D)) },
+    { p: D, at: 1.47 },
   ],
   length: 2.05,
 };
@@ -105,21 +138,26 @@ const OCTAGON_STAGE: Stage = {
 // meets the diameter at N. ON is the side of the decagon. Mark two steps either
 // way from P, then reflect those five points through O to complete both pentagrams.
 export const R2 = 252;
-export const DECAGON = regular(10, R2);
-export const P = DECAGON[0];
+export const P: Pt = [500, 500 - R2];
 export const M: Pt = [O[0] + R2 / 2, O[1]];
 const rM = dist(M, P);
 export const N: Pt = [M[0] - rM, O[1]];
 export const DECAGON_SIDE = dist(O, N);
-const [, V1, V2, V3, V4, V5, V6, V7, V8, V9] = DECAGON;
+const V1 = stepChord(P, DECAGON_SIDE),
+  V2 = stepChord(V1, DECAGON_SIDE);
+const V9 = stepChord(P, DECAGON_SIDE, -1),
+  V8 = stepChord(V9, DECAGON_SIDE, -1);
+const [V3, V4, V5, V6, V7] = [V8, V9, P, V1, V2].map(opposite);
+export const DECAGON = [P, V1, V2, V3, V4, V5, V6, V7, V8, V9];
 const fromP = arc(P, DECAGON_SIDE, dir(P, V1) - NICK, dir(P, V9) + NICK, 0.96, 0.24);
 const DECAGON_STAGE: Stage = {
   steps: [
     arc(O, R2, -Math.PI / 2, 1.5 * Math.PI, 0.02, 0.36),
     line([O[0] - R2, O[1]], [O[0] + R2, O[1]], 'guide', 0.39, 0.17),
     line(P, V5, 'guide', 0.39, 0.17),
-    arc(M, rM, dir(M, P), -Math.PI, 0.59, 0.26),
-    line(O, N, 'guide', 0.85, 0.11),
+    ...midpointGuides(O, [O[0] + R2, O[1]], 0.57, 0.16),
+    arc(M, rM, dir(M, P), -Math.PI, 0.74, 0.16),
+    line(O, N, 'guide', 0.9, 0.06),
     fromP,
     arc(V9, DECAGON_SIDE, dir(V9, V8) - NICK, dir(V9, V8) + NICK, 1.25, 0.11),
     arc(V1, DECAGON_SIDE, dir(V1, V2) + NICK, dir(V1, V2) - NICK, 1.44, 0.11),
@@ -127,15 +165,15 @@ const DECAGON_STAGE: Stage = {
     line(V1, V6, 'guide', 1.37, 0.14),
     line(V8, V3, 'guide', 1.56, 0.14),
     line(V2, V7, 'guide', 1.56, 0.14),
-    poly(circuit(DECAGON, 4), 'figure', 1.61, 0.32),
-    poly(circuit(DECAGON, 4, 5), 'figure', 1.68, 0.32),
-    poly(circuit(DECAGON), 'figure', 1.76, 0.32),
+    poly(circuit(DECAGON, 4), 'figure', 1.71, 0.28),
+    poly(circuit(DECAGON, 4, 5), 'figure', 1.75, 0.28),
+    poly(circuit(DECAGON), 'figure', 1.83, 0.25),
   ],
   marks: [
     { p: P, at: 0.02, label: 'P' },
     { p: V5, at: 0.56 },
-    { p: M, at: 0.56, label: 'M' },
-    { p: N, at: 0.85, label: 'N' },
+    { p: M, at: 0.69, label: 'M' },
+    { p: N, at: 0.9, label: 'N' },
     { p: V1, at: crossing(fromP, dir(P, V1)) },
     { p: V9, at: crossing(fromP, dir(P, V9)) },
     { p: V8, at: 1.305 },
@@ -166,76 +204,120 @@ export const N3: Pt = [E17[0] + rE, 500],
   N5: Pt = [E17[0] - rE, 500];
 export const P3: Pt = [N3[0], 500 - Math.sqrt(R3 * R3 - (N3[0] - 500) ** 2)];
 export const P5: Pt = [N5[0], 500 - Math.sqrt(R3 * R3 - (N5[0] - 500) ** 2)];
-/** Vertices counter-clockwise on screen from P0, so vertex k is P_k in Richmond's naming. */
-export const HEPTADECAGON: Pt[] = Array.from({ length: 17 }, (_, k) => onCircle(O, R3, (-k * TAU) / 17));
+// Bisect a pair of rays at J using their equal-radius intersections.
+// Equal arcs centred at their tips meet again at the far corner of a rhombus.
+const arm = dist(J, O);
+function splitAngle(a: Pt, b: Pt, at: number): Step[] {
+  const tip: Pt = [a[0] + b[0] - J[0], a[1] + b[1] - J[1]];
+  return [
+    ...[a, b].map((c) => ({ ...nick(c, tip, at, 0.07), compass: false })),
+    line(J, tip, 'guide', at + 0.055, 0.055),
+  ];
+}
+const jp = onCircle(J, arm, dir(J, P0)),
+  halfRay = onCircle(J, arm, Math.PI / 2 - 2 * quarter);
+const je = onCircle(J, arm, dir(J, E17)),
+  perpendicular = onCircle(J, arm, dir(J, E17) + Math.PI / 2);
+
+// P3 and P5 are two sides apart. Swing that chord back from P3 to get
+// P1, then use P0P1 as the compass opening for each missing upper vertex.
+const first = stepChord(P3, dist(P3, P5));
+const side17 = dist(P0, first);
+const upper: Pt[] = [P0, first, stepChord(first, side17, -1), P3, stepChord(P3, side17, -1), P5];
+while (upper.length < 9) upper.push(stepChord(upper[upper.length - 1], side17, -1));
+export const HEPTADECAGON = [...upper, ...upper.slice(1).reverse().map(mirror)];
 export const STAR_STEP = 7;
-export const STAR17: Pt[] = circuit(HEPTADECAGON, STAR_STEP);
-const onFP0 = arc(cF, rF, 0, -Math.PI, 1, 0.26);
-const aboutE = arc(E17, rE, 0, -Math.PI, 1.3, 0.26);
+export const STAR17 = circuit(HEPTADECAGON, STAR_STEP);
+const onFP0 = arc(cF, rF, 0, -Math.PI, 1.21, 0.1);
+const aboutE = arc(E17, rE, 0, -Math.PI, 1.31, 0.14);
+const fromP3 = arc(P3, dist(P3, P5), dir(P3, P5) + TAU, dir(P3, first) - NICK, 1.55, 0.115);
+const walk = [2, 4, 6, 7, 8].map((i) => {
+  const at = 1.68 + Math.max(0, i - 6) * 0.11;
+  const sweep = nick(upper[i - 1], upper[i], at, 0.09);
+  // The same opening is copied at P3 and P5 as P1 steps to P2.
+  sweep.compass = i !== 4 && i !== 6;
+  return { sweep, mark: { p: upper[i], at: at + 0.045 } };
+});
+const drops = upper.slice(1).map((p, i) => line(p, mirror(p), 'guide', i === 2 || i === 4 ? 1.56 : 1.96, 0.1));
+const top17: Pt = [500, 500 - R3],
+  mid17: Pt = [500, 500 - R3 / 2];
 const RICHMOND: Stage = {
   steps: [
-    arc(O, R3, 0, -TAU, 0.05, 0.38),
-    line([500 - R3, 500], P0, 'guide', 0.45, 0.16),
-    line([500, 500 - R3], [500, 500 + R3], 'guide', 0.45, 0.16),
-    line(J, P0, 'guide', 0.64, 0.1),
-    line(J, E17, 'guide', 0.76, 0.1),
-    line(J, F17, 'guide', 0.88, 0.1),
+    arc(O, R3, 0, -TAU, 0.01, 0.29),
+    line([500 - R3, 500], P0, 'guide', 0.3, 0.12),
+    line(top17, [500, 500 + R3], 'guide', 0.3, 0.12),
+    ...midpointGuides(O, top17, 0.42, 0.13),
+    ...midpointGuides(O, mid17, 0.55, 0.13),
+    line(J, P0, 'guide', 0.66, 0.08),
+    arc(J, arm, dir(J, P0), dir(J, perpendicular), 0.75, 0.12),
+    ...splitAngle(O, jp, 0.78),
+    ...splitAngle(O, halfRay, 0.89),
+    line(J, E17, 'guide', 0.98, 0.05),
+    line(J, perpendicular, 'guide', 0.99, 0.05),
+    ...splitAngle(je, perpendicular, 1.01),
+    line(J, F17, 'guide', 1.07, 0.05),
+    ...midpointGuides(F17, P0, 1.12, 0.1),
     onFP0,
     aboutE,
-    line(N3, P3, 'guide', 1.58, 0.12),
-    line(N5, P5, 'guide', 1.58, 0.12),
-    poly(STAR17, 'figure', 1.92, 0.52),
-    poly(circuit(HEPTADECAGON), 'figure', 2.14, 0.33),
+    line(N3, P3, 'guide', 1.45, 0.09),
+    line(N5, P5, 'guide', 1.45, 0.09),
+    fromP3,
+    ...walk.map((w) => w.sweep),
+    ...drops,
+    poly(STAR17, 'figure', 2.07, 0.38),
+    poly(circuit(HEPTADECAGON), 'figure', 2.2, 0.28),
   ],
   marks: [
-    { p: J, at: 0.62, label: 'J', side: [-1, 0] },
-    { p: E17, at: 0.86, label: 'E' },
-    { p: F17, at: 0.98, label: 'F' },
+    { p: P0, at: 0.01, label: 'P₀' },
+    { p: J, at: 0.6475, label: 'J', side: [-1, 0] },
+    { p: E17, at: 1.03, label: 'E' },
+    { p: F17, at: 1.12, label: 'F' },
     { p: K, at: crossing(onFP0, dir(cF, K)), label: 'K', side: [1, 0] },
-    { p: N3, at: 1.3, label: 'N₃' },
-    { p: N5, at: 1.56, label: 'N₅' },
-    ...HEPTADECAGON.map((p, k) => ({
-      p,
-      at: 1.7 + k * 0.014,
-      label: k === 0 ? 'P₀' : k === 3 ? 'P₃' : k === 5 ? 'P₅' : undefined,
-    })),
+    { p: N3, at: 1.31, label: 'N₃' },
+    { p: N5, at: 1.45, label: 'N₅' },
+    { p: P3, at: 1.54, label: 'P₃' },
+    { p: P5, at: 1.54, label: 'P₅' },
+    { p: first, at: crossing(fromP3, dir(P3, first)) },
+    ...walk.map((w) => w.mark),
+    ...drops.map((s, i) => ({ p: HEPTADECAGON[16 - i], at: s.at + s.dur })),
   ],
   length: 2.5,
 };
 
-// 4. Project the opening octagon onto the outer circle. A radius-length chord
-// turns 60°, which is one 45° octagon step plus 15°. The two rotations by ±60°
-// fill the two gaps between each pair of original vertices. Step 5 visits all 24.
+// 4. Project the original octagon. A radius-length sweep from every corner
+// cuts the rim at ±60°. These are the other two octagons, offset by ±15°.
 export const R4 = 424;
-export const ICOSITETRAGON = regular(24, R4);
-const outer = ICOSITETRAGON;
-const north = outer[0],
-  south = outer[12];
-const fromNorth = arc(north, R4, Math.PI / 6 - NICK, (5 * Math.PI) / 6 + NICK, 0.72, 0.36);
-const fromSouth = arc(south, R4, (-5 * Math.PI) / 6 - NICK, -Math.PI / 6 + NICK, 1.17, 0.36);
-const rotatedOctagons = [
-  poly(circuit(outer, 3, 4), 'guide', 1.55, 0.41),
-  poly(circuit(outer, 3, 20), 'guide', 1.67, 0.41),
-];
+const projected = OCTAGON.map((p) => onCircle(O, R4, dir(O, p)));
+const outer: Pt[] = Array(24);
+const rays = projected.map((p, i) => line(OCTAGON[i], p, 'guide', 0.38 + (i % 4) * 0.03, 0.16));
+const sweeps = projected.map((p, i) => {
+  const a = dir(p, O);
+  const s = arc(p, R4, a - Math.PI / 3 - NICK, a + Math.PI / 3 + NICK, 0.65 + i * 0.145, 0.12);
+  outer[3 * i] = p;
+  outer[(3 * i + 4) % 24] = stepChord(p, R4);
+  outer[(3 * i + 20) % 24] = stepChord(p, R4, -1);
+  return s;
+});
+export const ICOSITETRAGON = outer;
 const OUTER_STAGE: Stage = {
   steps: [
-    arc(O, R4, -Math.PI / 2, 1.5 * Math.PI, 0.02, 0.42),
-    ...OCTAGON.map((p, i) => line(p, outer[i * 3], 'guide', 0.44 + (i % 4) * 0.03, 0.16)),
-    poly(circuit(outer, 3), 'guide', 0.62, 0.33),
-    fromNorth,
-    fromSouth,
-    ...rotatedOctagons,
-    poly(circuit(outer, 5), 'figure', 2.02, 0.74),
+    arc(O, R4, -Math.PI / 2, 1.5 * Math.PI, 0.01, 0.36),
+    ...rays,
+    ...sweeps,
+    poly(circuit(outer, 3), 'guide', 1.8, 0.19),
+    poly(circuit(outer, 3, 4), 'guide', 1.84, 0.19),
+    poly(circuit(outer, 3, 20), 'guide', 1.88, 0.19),
+    poly(circuit(outer, 5), 'figure', 2.08, 0.66),
     poly(circuit(outer), 'figure', 2.37, 0.43),
   ],
   marks: [
-    ...OCTAGON.map((_, i) => ({ p: outer[i * 3], at: 0.6 + (i % 4) * 0.03, label: i === 0 ? 'A' : undefined })),
-    { p: outer[4], at: crossing(fromNorth, dir(north, outer[4])), label: 'B' },
-    { p: outer[20], at: crossing(fromNorth, dir(north, outer[20])), label: 'C' },
-    { p: outer[16], at: crossing(fromSouth, dir(south, outer[16])) },
-    { p: outer[8], at: crossing(fromSouth, dir(south, outer[8])) },
-    // The sweeps already marked the first and opposite vertices of each octagon.
-    ...rotatedOctagons.flatMap((s) => [1, 2, 3, 5, 6, 7].map((i) => ({ p: s.pts[i], at: timeAt(s, i / 8) }))),
+    ...rays.map((s, i) => ({ p: projected[i], at: s.at + s.dur, label: i === 0 ? 'A' : undefined })),
+    ...sweeps.flatMap((s, i) =>
+      [4, 20].map((offset) => {
+        const p = outer[(3 * i + offset) % 24];
+        return { p, at: crossing(s, dir(projected[i], p)), label: i === 0 ? (offset === 4 ? 'B' : 'C') : undefined };
+      }),
+    ),
   ],
   length: 2.85,
 };
