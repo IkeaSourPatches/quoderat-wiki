@@ -10,16 +10,86 @@ import { createRevealEngine } from '../src/gacha/revealCanvas.ts';
 // 1. Every construction is the real one.
 const near = (a, b, what, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${what}: ${a} vs ${b}`);
 const d = g.dist;
-near(d(g.A, g.B), g.SIDE, 'I.1 AB');
-near(d(g.A, g.C), g.SIDE, 'I.1 AC');
-near(d(g.B, g.C), g.SIDE, 'I.1 BC');
-for (const p of [g.A, g.B, g.C, g.D, g.E, g.F]) near(d(g.O, p), g.R1, 'IV.15 vertex on the circle');
-g.HEXAGON.slice(1).forEach((p, i) => near(d(g.HEXAGON[i], p), g.R1, 'IV.15 side equals the radius'));
-near(g.PENTAGON_SIDE, 2 * g.R2 * Math.sin(Math.PI / 5), 'IV.11 PN is the pentagon side');
-near(d(g.M, g.P), d(g.M, g.N), 'IV.11 N lies on the arc about M');
-g.PENTAGON.forEach((p, i) => {
-  near(d(g.O, p), g.R2, 'IV.11 vertex on the circle');
-  near(d(p, g.PENTAGON[(i + 1) % 5]), g.PENTAGON_SIDE, 'IV.11 equal sides');
+// A corner has to be located by the pencil before the finished pattern can use it.
+// Sample the actual eased position, excluding polygon strokes and outlines.
+function reaches(step, mark) {
+  const t = (mark.at - step.at) / step.dur;
+  if (step.role !== 'guide' || t < -1e-9 || t > 1 + 1e-9) return false;
+  const u = t < 0.5 ? 4 * t ** 3 : 1 - 4 * (1 - t) ** 3;
+  if (step.kind === 'arc') return d(mark.p, g.onCircle(step.c, step.r, step.a0 + (step.a1 - step.a0) * u)) < 1e-7;
+  if (step.kind === 'line')
+    return (
+      d(
+        mark.p,
+        step.a.map((x, i) => x + (step.b[i] - x) * u),
+      ) < 1e-7
+    );
+  return false;
+}
+// Each inner pattern covers every vertex exactly once, sometimes in disjoint paths.
+const figures = [
+  { n: 8, vertices: g.OCTAGON, radius: g.R1, stride: 2, paths: 2 },
+  { n: 15, vertices: g.PENTADECAGON, radius: g.R2, stride: 6, paths: 3 },
+  { n: 17, vertices: g.HEPTADECAGON, radius: g.R3, stride: 7, paths: 1 },
+  { n: 24, vertices: g.ICOSITETRAGON, radius: g.R4, stride: 5, paths: 1 },
+];
+assert.equal(g.STAGES.length, figures.length);
+assert.equal(g.FIGURES.length, figures.length);
+figures.forEach(({ n, vertices, radius, stride, paths }, i) => {
+  const stage = g.STAGES[i],
+    { polys, circles } = g.FIGURES[i];
+  assert.equal(vertices.length, n);
+  const start = Math.min(...stage.steps.filter((s) => s.role === 'figure').map((s) => s.at));
+  for (const mark of stage.marks) {
+    assert.ok(mark.at <= start, `${n}-gon marks precede the finished figure`);
+    assert.ok(
+      stage.steps.some((s) => reaches(s, mark)),
+      `${n}-gon mark at ${mark.at} must coincide with a guide stroke`,
+    );
+  }
+  const chord = (step) => 2 * radius * Math.sin((step * Math.PI) / n);
+  vertices.forEach((p, j) => {
+    near(d(g.O, p), radius, `${n}-gon circumradius`);
+    near(d(p, vertices[(j + 1) % n]), chord(1), `${n}-gon side`);
+    assert.equal(stage.marks.filter((m) => d(m.p, p) < 1e-9).length, 1, `${n}-gon vertex ${j} marked once`);
+    assert.ok(
+      vertices.slice(0, j).every((q) => d(p, q) > 1e-9),
+      `${n} distinct vertices`,
+    );
+  });
+  const drawn = stage.steps.filter((s) => s.kind === 'poly' && s.role === 'figure').map((s) => s.pts);
+  assert.deepEqual(drawn, polys, `${n}-gon canvas and halo use the same paths`);
+  assert.deepEqual(circles, [[g.O, radius]], `${n}-gon halo circumcircle`);
+  assert.deepEqual(polys.at(-1), [...vertices, vertices[0]], `${n}-gon perimeter closes`);
+  const inner = polys.slice(0, -1);
+  assert.equal(inner.length, paths);
+  const visits = new Set();
+  for (const path of inner) {
+    assert.equal(path.length, n / paths + 1);
+    near(d(path[0], path.at(-1)), 0, `${n}-point pattern closes`);
+    path.slice(0, -1).forEach((p, j) => {
+      near(d(p, path[j + 1]), chord(stride), `${n}-point chord spans ${stride} sides`);
+      const index = vertices.findIndex((v) => d(v, p) < 1e-9);
+      assert.ok(index >= 0, `pattern lies on the ${n}-gon`);
+      visits.add(index);
+    });
+  }
+  assert.equal(visits.size, n, `pattern visits all ${n} vertices once`);
+});
+const x = g.STAGES[0].marks.find((m) => m.label === 'X').p;
+near(d(x, g.OCTAGON[0]), g.R1, 'X lies on the arc about A');
+near(d(x, g.OCTAGON[2]), g.R1, 'X lies on the arc about C');
+near(d(g.O, x), g.R1 + d(g.OCTAGON[1], x), 'the bisector OX passes through B');
+near(d(g.M, g.P), d(g.M, g.N), 'N lies on the arc about M through P');
+const rim = g.PENTADECAGON;
+near(d(g.P, g.N), d(rim[0], rim[3]), 'PN gives the inscribed pentagon side');
+const triangles = g.STAGES[1].steps.filter((s) => s.kind === 'poly' && s.role === 'guide' && s.pts.length === 4);
+assert.equal(triangles.length, 5);
+triangles.forEach(({ pts }, i) => {
+  for (let j = 0; j < 3; j++) {
+    near(d(pts[j], rim[(3 * i + 5 * j) % 15]), 0, 'triangle vertex lies on the 15-gon');
+    near(d(pts[j], pts[j + 1]), Math.sqrt(3) * g.R2, 'equilateral triangle side');
+  }
 });
 near(g.N3[0] - 500, g.R3 * Math.cos((6 * Math.PI) / 17), 'Richmond N3 under P3');
 near(g.N5[0] - 500, g.R3 * Math.cos((10 * Math.PI) / 17), 'Richmond N5 under P5');
@@ -29,16 +99,24 @@ near(d(g.E17, g.N3), d(g.E17, g.K), 'N3 on the circle about E through K');
 near(d(g.E17, g.N5), d(g.E17, g.K), 'N5 on the same circle');
 near(d([(g.F17[0] + g.P0[0]) / 2, 500], g.K), (g.P0[0] - g.F17[0]) / 2, 'K on the circle on FP0');
 near(g.K[0], 500, 'K on OB');
-const visits = g.STAR17.slice(0, 17).map((p) => g.HEPTADECAGON.findIndex((v) => d(v, p) < 1e-9));
-assert.deepEqual(
-  [...visits].sort((a, b) => a - b),
-  [...Array(17).keys()],
-  'the star visits every vertex once',
-);
-near(d(g.STAR17[0], g.STAR17[17]), 0, 'the star closes');
+const octagons = g.STAGES[3].steps.filter((s) => s.kind === 'poly' && s.role === 'guide');
+assert.equal(octagons.length, 3);
+const outerVertices = octagons.flatMap(({ pts }) => {
+  assert.equal(pts.length, 9);
+  near(d(pts[0], pts[8]), 0, 'outer octagon closes');
+  for (let i = 0; i < 8; i++) near(d(pts[i], pts[i + 1]), 2 * g.R4 * Math.sin(Math.PI / 8), 'outer octagon side');
+  return pts.slice(0, 8);
+});
+for (const v of g.ICOSITETRAGON)
+  assert.equal(outerVertices.filter((p) => d(p, v) < 1e-9).length, 1, 'three octagons partition the 24-gon');
+for (const { pts } of octagons.slice(1)) {
+  near(d(pts[0], g.ICOSITETRAGON[0]), g.R4, 'north sweep locates the rotated octagon');
+  near(d(pts[4], g.ICOSITETRAGON[12]), g.R4, 'south sweep locates the opposite vertex');
+}
 // Everything stays inside the 1000 × 1000 figure box.
 const inside = ([x, y], m = 0) => x >= -m && x <= 1000 + m && y >= -m && y <= 1000 + m;
-for (const stage of g.STAGES)
+for (const stage of g.STAGES) {
+  for (const mark of stage.marks) assert.ok(inside(mark.p), 'mark inside the box');
   for (const s of stage.steps) {
     if (s.kind === 'line') assert.ok(inside(s.a) && inside(s.b), 'line inside the box');
     if (s.kind === 'poly')
@@ -50,19 +128,27 @@ for (const stage of g.STAGES)
       for (let i = 0; i <= 64; i++)
         assert.ok(inside(g.onCircle(s.c, s.r, s.a0 + ((s.a1 - s.a0) * i) / 64), 1e-9), 'arc inside the box');
   }
+}
 for (let s = 0; s < 4; s++)
   for (const path of g.figurePaths(s)) assert.ok(!/NaN|undefined/.test(path), 'figure path is valid');
-console.log("Verified Euclid I.1, IV.15, IV.11 and Richmond's 17-gon exactly, inside the figure box.");
+console.log('Verified the 8-, 15-, 17- and 24-gons, interior patterns, halos and figure bounds.');
 
-// 2. Timing: every stroke inside its stage, stages in order, and the longest build under ten seconds.
-const budget = { 1: 3.2, 2: 5.2, 3: 7.2, 4: 9.4 };
+// 2. Each construction keeps its own tempo even in a longer sequence.
+const durations = [2.1, 2.9, 3.5, 3.2];
 for (const n of [1, 2, 3, 4]) {
   const s = g.schedule(n);
   assert.equal(s.stages.length, n);
   s.stages.forEach((st, i) => {
-    assert.ok(st.t1 > st.t0);
-    if (i) assert.ok(st.t0 > s.stages[i - 1].t1, 'a pause between stages');
+    near(st.t0, i ? s.stages[i - 1].t1 + 0.36 : 0, 'stage starts on time');
+    near(st.t1 - st.t0, durations[i], 'drawing time');
   });
+  near(s.close - s.stages.at(-1).t1, 0.36, 'pause before Q.E.D.');
+  near(s.collapse - s.close, 0.5, 'Q.E.D. duration');
+  near(s.burst - s.collapse, 0.36, 'collapse duration');
+  const sweeps = s.steps.filter((step) => step.kind === 'arc' && step.compass);
+  assert.equal(new Set(sweeps.map((step) => step.stage)).size, n, 'each stage uses the compass');
+  for (let i = 1; i < sweeps.length; i++)
+    assert.ok(sweeps[i].t0 >= sweeps[i - 1].t1 - 1e-9, 'one compass sweep at a time, in playback order');
   for (const step of s.steps)
     assert.ok(
       step.t0 >= s.stages[step.stage].t0 - 1e-9 && step.t1 <= s.stages[step.stage].t1 + 1e-9 && step.t1 > step.t0,
@@ -77,7 +163,7 @@ for (const n of [1, 2, 3, 4]) {
     s.close > s.stages[n - 1].t1 && s.collapse > s.close && s.burst > s.collapse,
     'close, collapse, burst in order',
   );
-  assert.ok(s.burst <= budget[n], `${n} stages burst by ${budget[n]}s (got ${s.burst.toFixed(2)})`);
+  if (n === 4) near(s.burst, 14, 'full construction through the burst');
 }
 assert.throws(() => g.schedule(5));
 
@@ -102,8 +188,8 @@ for (let batch = 0; batch < 4000; batch++) {
   assert.equal(p.top, Math.max(...grades));
   assert.equal(p.stages, stagesFor(p.top));
   if (items.some((r) => r.kind === 'holder' && r.rating.stars === 5))
-    assert.equal(p.stages, 4, 'a 5★ always reaches the 17-gon');
-  if (items.length === 10) assert.ok(p.stages >= 2, 'a ten-pull always has S+, so it always opens past the triangle');
+    assert.equal(p.stages, 4, 'a 5★ always reaches the 24-gon');
+  if (items.length === 10) assert.ok(p.stages >= 2, 'a ten-pull always has S+, so it always opens past the octagon');
   items.forEach((r, i) =>
     assert.equal(
       p.held[i],
@@ -171,7 +257,7 @@ const run = (stages, act) => {
   return events;
 };
 const full = run(4, () => {
-  for (let i = 0; i < 700; i++) tick();
+  for (let i = 0; i < 900; i++) tick();
 });
 assert.deepEqual(full, ['stage0', 'stage1', 'stage2', 'stage3', 'close', 'burst'], 'a full 5★ build in order');
 const forwarded = run(3, (e) => {

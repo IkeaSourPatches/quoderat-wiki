@@ -202,8 +202,15 @@ export function createRevealEngine(canvas: HTMLCanvasElement, options: RevealOpt
     const own = plan.stages[stage],
       next = plan.stages[stage + 1];
     if (t > own.t1) a = lerp(a, figure ? 0.82 : 0.36, clamp((t - own.t1) / 0.5));
-    if (next && t > next.t0) a = lerp(a, figure ? 0.52 : 0.17, clamp((t - next.t0) / 0.5));
-    if (figure && t > plan.close) a = Math.max(a, 1 - 0.15 * clamp((t - plan.close - 0.2) / 0.3));
+    // The 24-point star frames the 17-point star. Keep that pair legible by
+    // letting the earlier squares and pentagrams recede as the drawing grows.
+    if (next && t > next.t0) {
+      const echo = stage === 2 ? 0.52 : 0.28;
+      a = lerp(a, figure ? echo : 0.12, clamp((t - next.t0) / 0.5));
+      const later = plan.stages[stage + 2];
+      if (later) a *= lerp(1, 0.28, clamp((t - later.t0) / 0.5));
+    }
+    if (!next && figure && t > plan.close) a = Math.max(a, 1 - 0.15 * clamp((t - plan.close - 0.2) / 0.3));
     if (t > plan.collapse) a = Math.min(1, a + clamp((t - plan.collapse) / COLLAPSE));
     return a;
   }
@@ -628,13 +635,15 @@ export function createRevealEngine(canvas: HTMLCanvasElement, options: RevealOpt
         const u = easeInOut(clamp((t - step.t0) / (step.t1 - step.t0)));
         trace(step, u);
         const figure = step.role === 'figure';
+        // Leave a faint record of the construction without burying the star in compass arcs.
+        const opacity = figure ? 1 : lerp(1, 0.23, clamp((t - step.t1) / 0.45));
         glowStroke(
           inkOf(step.stage),
-          strength(step.stage, figure),
+          strength(step.stage, figure) * opacity,
           figure ? (w < 600 ? 1.6 : 2) : w < 600 ? 0.9 : 1.1,
           figure || t < step.t1 + 0.3,
         );
-        if (u < 1) nib(head(step, u), inkOf(step.stage));
+        if (u < 1 && step.compass !== false) nib(head(step, u), inkOf(step.stage));
       }
       marks();
       const q = pose();

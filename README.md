@@ -225,10 +225,10 @@ Every summon is drawn with ruler and compass on a full-screen slate, and the con
 
 | Best reward | The figure reaches | Ink |
 |---|---|---|
-| B or A | Euclid I.1, the equilateral triangle | chalk (an A closes in verdigris) |
-| S or 3★ | Euclid IV.15, the regular hexagon | lapis |
-| SS or 4★ | Euclid IV.11, the regular pentagon, by Ptolemy's steps | amethyst |
-| 5★ | the regular 17-gon, by Richmond's steps (1893); Gauss proved it constructible in 1796 | gilt |
+| B or A | An octagon from two squares, with each quadrant bisected | chalk (an A closes in verdigris) |
+| S or 3★ | A 15-gon from five equilateral triangles, with three interlocking pentagrams | lapis |
+| SS or 4★ | A 17-gon and its seven-step star, using Richmond's construction (1893) | amethyst |
+| 5★ | A 24-gon from three interleaved octagons, with a star joining every fifth vertex | gilt |
 
 The figure then closes (Q.E.D.), collapses and bursts, dealing the cards face down. Ordinary cards turn over by themselves; SS, 4★, 5★ and any holder pulled for the first time wait, glowing, for a full-screen splash of their own, lowest first so the best comes last. Clicking anywhere moves to the next beat, Skip or Escape goes straight to the summary, and Pull again starts the next summon from inside the reveal. Reduced-motion users see results immediately, as before.
 
